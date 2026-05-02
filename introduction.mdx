@@ -1,0 +1,62 @@
+---
+title: "Red Neuronal MLP — MLP neural networks from scratch"
+description: "A desktop application implementing MLP neural networks from scratch in NumPy with a Tkinter GUI for training, visualization, and predictions."
+---
+
+Red Neuronal MLP is a complete desktop application for building and experimenting with multilayer perceptron (MLP) neural networks. Every part of the network — forward propagation, backpropagation, Xavier initialization, and mini-batch gradient descent — is implemented from scratch using only NumPy. A Tkinter GUI lets you configure layers, select normalization methods, load datasets, and make predictions interactively without writing a single line of code. The project is aimed at students, educators, and developers who want to understand how neural networks work under the hood.
+
+## Key features
+
+<CardGroup cols={2}>
+  <Card title="From-scratch NumPy implementation" icon="code">
+    The entire network is built with NumPy — no deep learning framework required. Forward propagation, backpropagation, and gradient descent are all visible and readable in `model/neural_network.py`.
+  </Card>
+  <Card title="Flexible architecture" icon="layer-group">
+    Configure any number of hidden layers and neurons per layer using a simple comma-separated string such as `10,10` or `20,20,20`. The input and output sizes are inferred automatically from the loaded dataset.
+  </Card>
+  <Card title="10 normalization methods" icon="sliders">
+    Apply Standard, MinMax, Robust, MaxAbs, L1, L2, Ridge, Lasso, ElasticNet, or Polynomial preprocessing. Normalization methods chain sequentially, so you can combine them in any order.
+  </Card>
+  <Card title="3 built-in datasets" icon="database">
+    Iris (150 samples, 4 features, 3 classes), Wine (178 samples, 13 features, 3 classes), and Breast Cancer (569 samples, 30 features, 2 classes) are included and load with one click.
+  </Card>
+  <Card title="Real-time visualization" icon="chart-line">
+    Loss and accuracy charts update every 5 epochs during training. A decision boundary plot uses PCA to reduce high-dimensional datasets to 2D so you can see how the network partitions the feature space.
+  </Card>
+  <Card title="Interactive predictions" icon="wand-magic-sparkles">
+    Enter feature values in the Prediccion tab and get the predicted class along with softmax probabilities for every class. A probability evolution chart tracks the last 10 predictions.
+  </Card>
+  <Card title="Model saving" icon="floppy-disk">
+    After training, the model is saved automatically to `saved_models/` as a human-readable JSON file containing weights, biases, architecture, hyperparameters, training history, and a timestamp.
+  </Card>
+</CardGroup>
+
+## Project structure
+
+The project is organized into four main components:
+
+| Path | Purpose |
+|------|---------|
+| `main.py` | Entry point — starts the Tkinter GUI by calling `view.main()` |
+| `model/neural_network.py` | `NeuralNetwork` class with full forward/backward propagation |
+| `datasets/dataset_loader.py` | `DatasetLoader` class — loads datasets and applies normalization |
+| `view/view.py` | Tkinter interface with training controls and result tabs |
+
+The `NeuralNetwork` class in `model/neural_network.py` accepts a `layers` list (e.g., `[4, 10, 10, 3]`), an activation function name (`relu`, `sigmoid`, or `tanh`), and a learning rate. Hidden layers use the chosen activation function; the output layer always uses softmax. The `DatasetLoader` class in `datasets/dataset_loader.py` wraps scikit-learn's dataset loaders, handles train/test splitting (80/20 by default), and applies preprocessing via its `apply_normalization` method.
+
+## What this project does not require
+
+<Note>
+  Red Neuronal MLP is intentionally dependency-light. You do not need TensorFlow, PyTorch, Keras, or any other deep learning framework. You do not need a GPU. The only runtime dependencies are NumPy, scikit-learn (for dataset loading and preprocessing utilities), and Matplotlib (for charts) — all installable in seconds via pip.
+</Note>
+
+## What to read next
+
+<CardGroup cols={2}>
+  <Card title="Quickstart" icon="rocket" href="/quickstart">
+    Install the project and run your first training session in under five minutes.
+  </Card>
+  <Card title="Neural network concepts" icon="brain" href="/concepts/neural-networks">
+    Understand the math behind forward propagation, backpropagation, and the activation functions used in this project.
+  </Card>
+</CardGroup>

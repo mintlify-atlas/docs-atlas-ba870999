@@ -1,0 +1,149 @@
+---
+title: 'Classification datasets built into Red Neuronal MLP'
+description: 'Red Neuronal MLP includes Iris (4 features, 3 classes), Wine (13 features, 3 classes), and Breast Cancer (30 features, 2 classes) for classification training.'
+---
+
+Red Neuronal MLP includes three classic scikit-learn classification datasets, covering a range of difficulty from beginner to advanced. All three are loaded and prepared by `DatasetLoader` in `datasets/dataset_loader.py`, which handles the train/test split and default normalization automatically when you call `load_dataset()`.
+
+<CardGroup cols={3}>
+  <Card title="Iris" icon="seedling">
+    150 samples · 4 features · 3 classes
+
+    Best for learning and testing configurations.
+  </Card>
+  <Card title="Wine" icon="wine-glass">
+    178 samples · 13 features · 3 classes
+
+    Chemical analysis; introduces higher dimensionality.
+  </Card>
+  <Card title="Breast Cancer" icon="stethoscope">
+    569 samples · 30 features · 2 classes
+
+    Real-world medical data; binary classification.
+  </Card>
+</CardGroup>
+
+## Iris
+
+The Iris dataset contains measurements of 150 iris flowers from three species. It is the standard starting point for classification because the classes are largely separable and the network converges quickly.
+
+| Property | Value |
+|---|---|
+| Samples | 150 |
+| Features | 4 |
+| Classes | 3 |
+
+**Features:** sepal length (cm), sepal width (cm), petal length (cm), petal width (cm)
+
+**Classes:** setosa, versicolor, virginica
+
+**Recommended configuration:**
+- Normalization: Standard
+- Hidden layers: `10,10`
+- Activation: `relu`
+- Learning rate: `0.01`
+- Epochs: `100`
+- Batch size: `32`
+- Expected test accuracy: ~95–98%
+
+## Wine
+
+The Wine dataset contains results of a chemical analysis of wines from three cultivars grown in the same region in Italy. With 13 features and more complex inter-feature relationships, it requires a slightly larger network and more training epochs than Iris.
+
+| Property | Value |
+|---|---|
+| Samples | 178 |
+| Features | 13 |
+| Classes | 3 |
+
+**Features:** alcohol, malic acid, ash, alcalinity of ash, magnesium, total phenols, flavanoids, nonflavanoid phenols, proanthocyanins, color intensity, hue, OD280/OD315 of diluted wines, proline
+
+**Classes:** class 0, class 1, class 2
+
+**Recommended configuration:**
+- Normalization: Standard + Robust (chemical readings may have outliers)
+- Hidden layers: `20,15`
+- Activation: `relu`
+- Learning rate: `0.01`
+- Epochs: `200`
+- Batch size: `32`
+- Expected test accuracy: ~90–95%
+
+## Breast Cancer
+
+The Breast Cancer Wisconsin dataset contains measurements computed from digitized images of fine needle aspirates of breast masses. With 30 features and a binary classification target (malignant vs benign), it is the most challenging of the three built-in datasets.
+
+| Property | Value |
+|---|---|
+| Samples | 569 |
+| Features | 30 |
+| Classes | 2 |
+
+**Features:** 30 numeric measurements of cell nuclei, including radius, texture, perimeter, area, smoothness, compactness, concavity, concave points, symmetry, and fractal dimension — each computed as mean, standard error, and worst value.
+
+**Classes:** malignant (0), benign (1)
+
+**Recommended configuration:**
+- Normalization: Standard + L2
+- Hidden layers: `30,20,10`
+- Activation: `relu`
+- Learning rate: `0.005`
+- Epochs: `300`
+- Batch size: `64`
+- Expected test accuracy: ~93–97%
+
+## Train/test split
+
+All datasets are split using an 80/20 stratified split inside `load_dataset()`:
+
+```python
+def load_dataset(self, dataset_name, test_size=0.2, random_state=42):
+    loader = self.AVAILABLE_DATASETS[dataset_name]['loader']
+    data = loader()
+
+    X_train, X_test, y_train, y_test = train_test_split(
+        data.data, data.target,
+        test_size=test_size,
+        random_state=random_state,
+        stratify=data.target   # preserves class proportions in both splits
+    )
+```
+
+The `stratify=data.target` argument ensures that each class is represented in the same proportion in both the training and test sets. This matters most for imbalanced datasets. `random_state=42` makes the split reproducible across runs.
+
+After splitting, `StandardScaler` is fit on the training data and applied to both splits:
+
+```python
+self.scaler = StandardScaler()
+self.X_train = self.scaler.fit_transform(X_train)
+self.X_test = self.scaler.transform(X_test)
+```
+
+<Note>
+The scaler is always **fit on the training set only**. Calling `transform()` (not `fit_transform()`) on the test set applies the same learned parameters without leaking test statistics into the normalization.
+</Note>
+
+## Input values for predictions
+
+After training, you can enter feature values manually in the **Prediction** tab. Use these example inputs to test each dataset:
+
+**Iris** — 4 comma-separated values (sepal length, sepal width, petal length, petal width):
+```
+5.1,3.5,1.4,0.2
+```
+Expected output: setosa (class 0), ~98% confidence
+
+**Wine** — 13 comma-separated values (alcohol through proline):
+```
+14.23,1.71,2.43,15.6,127,2.8,3.06,0.28,2.29,5.64,1.04,3.92,1065
+```
+
+**Breast Cancer** — 30 comma-separated values matching the feature order returned by scikit-learn's `load_breast_cancer()`.
+
+<Warning>
+You must enter exactly the right number of values for the loaded dataset. Iris requires 4, Wine requires 13, and Breast Cancer requires 30. The number changes if you applied Polynomial normalization, because feature expansion increases the count.
+</Warning>
+
+## Adding your own datasets
+
+To use a custom dataset or a different scikit-learn dataset, see the [custom datasets](/advanced/custom-datasets) guide.

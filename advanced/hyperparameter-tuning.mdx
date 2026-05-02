@@ -1,0 +1,188 @@
+---
+title: "Tune hyperparameters to get better neural network accuracy"
+description: "Practical guidance on learning rate, layer architecture, activation functions, batch size, and normalization to maximize accuracy for each dataset type."
+---
+
+The difference between 60% and 98% accuracy is almost always a matter of hyperparameters. Red Neuronal MLP exposes every training variable through the GUI, so you can iterate quickly — but knowing which lever to pull first saves a lot of time. This page explains what each hyperparameter does and gives concrete starting points for the three built-in datasets.
+
+## Architecture depth
+
+The hidden layer configuration determines how many transformations the network applies before making a prediction. You write it as a comma-separated list of neuron counts — for example, `10,10` means two hidden layers with 10 neurons each.
+
+<Tabs>
+  <Tab title="Simple (10,10)">
+    Two layers of 10 neurons. Use this as your default starting point.
+
+    - Trains fast (under 5 seconds on any built-in dataset)
+    - Works well for Iris and linearly separable data
+    - May underfit on Wine or Breast Cancer with complex decision boundaries
+
+    ```
+    Layers: 10,10
+    Total hidden parameters (Iris): 4×10 + 10×10 + 10×3 = 170
+    ```
+  </Tab>
+  <Tab title="Medium (20,20,20)">
+    Three layers of 20 neurons each. A good step up when Simple underperforms.
+
+    - Better at learning non-linear patterns
+    - Suitable for Wine (13 features, 3 classes)
+    - Slower to train — expect 2–3× the time of Simple
+
+    ```
+    Layers: 20,20,20
+    Total hidden parameters (Wine): 13×20 + 20×20 + 20×20 + 20×3 = 1320
+    ```
+  </Tab>
+  <Tab title="Deep (30,20,10)">
+    Three layers with decreasing width. Useful for high-dimensional data.
+
+    - Well-suited for Breast Cancer (30 features)
+    - The funnel shape compresses representations layer by layer
+    - May overfit on small datasets like Iris — use Robust normalization to compensate
+
+    ```
+    Layers: 30,20,10
+    Total hidden parameters (Breast Cancer): 30×30 + 30×20 + 20×10 + 10×2 = 1720
+    ```
+  </Tab>
+</Tabs>
+
+## Learning rate
+
+The learning rate controls how large a step the optimizer takes each iteration. It has a bigger effect on whether training converges than almost any other hyperparameter.
+
+<AccordionGroup>
+  <Accordion title="Too high (> 0.1): loss oscillates">
+    When the learning rate is too large, parameter updates overshoot the minimum. You will see the training loss jump up and down each epoch rather than decreasing smoothly. Accuracy often plateaus around 30–50% regardless of how many epochs you run.
+
+    **Fix:** Reduce the learning rate by one order of magnitude (e.g., from `0.1` to `0.01`) and retrain from scratch.
+  </Accordion>
+  <Accordion title="Too low (< 0.0001): converges very slowly">
+    A very small learning rate means the network learns, but extremely slowly. The loss decreases every epoch, but you need 10× to 100× more epochs to reach the same accuracy you would get with a better rate.
+
+    **Fix:** Increase to `0.001` or `0.01` and reduce epochs first to check if convergence speed improves.
+  </Accordion>
+  <Accordion title="Good starting point: 0.01">
+    `0.01` is a reliable default for all three built-in datasets with ReLU or Sigmoid activations. If you are using a complex architecture (three or more layers) or a dataset with many features, try `0.001` first — it trains more stably even if it is slower.
+
+    | Dataset | Recommended rate |
+    |---|---|
+    | Iris | 0.01 |
+    | Wine | 0.001 |
+    | Breast Cancer | 0.01 |
+  </Accordion>
+</AccordionGroup>
+
+## Activation functions
+
+The activation function applied to each hidden layer shapes what patterns the network can learn.
+
+<Tabs>
+  <Tab title="ReLU">
+    ReLU (`max(0, z)`) is the best default for most cases.
+
+    - Trains fast because its derivative is either 0 or 1 — no expensive exponential computation
+    - Works well with Standard or MinMax normalization
+    - Can suffer from the "dying ReLU" problem when many neurons output 0 permanently; this is rare with Xavier initialization (which the network uses by default)
+
+    **Best for:** Iris, general-purpose starting point
+  </Tab>
+  <Tab title="Sigmoid">
+    Sigmoid (`1 / (1 + e^-z)`) squashes output to the range (0, 1).
+
+    - Natural fit for binary classification (Breast Cancer has 2 classes)
+    - Prone to vanishing gradients in deep networks — avoid with more than 3 hidden layers
+    - Slower to train than ReLU due to the exponential
+
+    **Best for:** Breast Cancer with a `30,20,10` architecture
+  </Tab>
+  <Tab title="Tanh">
+    Tanh is symmetric around zero, producing output in the range (-1, 1).
+
+    - Often outperforms Sigmoid because the zero-centered output reduces the zig-zag gradient problem
+    - A good upgrade over Sigmoid for multi-class problems
+    - Pairs well with Standard + MinMax normalization on Wine
+
+    **Best for:** Wine dataset
+  </Tab>
+</Tabs>
+
+## Batch size
+
+Batch size controls how many samples the network processes before updating its weights.
+
+- **Smaller batches (16):** Each update is noisier, which acts as implicit regularization and often leads to better generalization. Training takes more wall-clock time because there are more updates per epoch.
+- **Larger batches (64):** Faster training per epoch, but the smoother gradient can cause the optimizer to settle into a sharp minimum that generalizes poorly.
+
+Start with the default `32`. Switch to `16` if the test accuracy lags significantly behind train accuracy (a sign of overfitting). Switch to `64` if training is too slow and you are not seeing a generalization gap.
+
+## Epochs
+
+Start with **100 epochs** for any dataset. Look at the training graph after the run:
+
+- If accuracy is still rising at epoch 100, increase to 200–500.
+- If accuracy flattened by epoch 50, the model has converged — extra epochs waste time without improving results.
+- If loss is decreasing but slowly, try reducing the learning rate and running more epochs.
+
+<Note>
+  The maximum allowed value is **1000 epochs**. For Iris with a simple architecture, 50 epochs is usually enough. For Wine or Breast Cancer with a deeper network, 200–500 is more typical.
+</Note>
+
+## Normalization selection
+
+Normalization transforms raw feature values before they reach the network. The choice matters because neural networks are sensitive to feature scale.
+
+| Normalization | When to use |
+|---|---|
+| **Standard** | Always a safe default. Centers features to mean=0, std=1. |
+| **Robust** | When the dataset has outliers. Uses median and IQR instead of mean and std. |
+| **MinMax** | When you want all values in the [0, 1] range. Pairs well with Sigmoid activation. |
+| **Polynomial** | For non-linear decision boundaries. Significantly increases training time because it expands features quadratically. |
+
+You can stack normalizations — they apply sequentially in the order shown in the GUI. For Wine, applying Standard followed by MinMax is a common combination that produces stable training.
+
+## Worked examples
+
+These configurations reproduce the expected accuracy figures from the project README.
+
+<AccordionGroup>
+  <Accordion title="Iris → ~96% accuracy">
+    Simple architecture, fast to train.
+
+    | Parameter | Value |
+    |---|---|
+    | Normalization | Standard |
+    | Hidden layers | 10,10 |
+    | Activation | relu |
+    | Learning rate | 0.01 |
+    | Epochs | 50 |
+    | Batch size | 32 |
+
+    This is the recommended first run for anyone new to the application.
+  </Accordion>
+  <Accordion title="Wine → ~98% accuracy">
+    Deeper architecture with a lower learning rate to handle the 13-feature input.
+
+    | Parameter | Value |
+    |---|---|
+    | Normalization | Standard + MinMax |
+    | Hidden layers | 20,20,20 |
+    | Activation | tanh |
+    | Learning rate | 0.001 |
+    | Epochs | 200 |
+    | Batch size | 16 |
+  </Accordion>
+  <Accordion title="Breast Cancer → ~97% accuracy">
+    Funnel architecture with Robust normalization to handle the wide feature range.
+
+    | Parameter | Value |
+    |---|---|
+    | Normalization | Robust |
+    | Hidden layers | 30,20,10 |
+    | Activation | sigmoid |
+    | Learning rate | 0.01 |
+    | Epochs | 150 |
+    | Batch size | 32 |
+  </Accordion>
+</AccordionGroup>

@@ -1,0 +1,179 @@
+---
+title: "Troubleshoot common training and prediction errors"
+description: "Solutions to 12 common problems in Red Neuronal MLP: feature count mismatches, low accuracy, slow training, NaN loss, and prediction parse errors."
+---
+
+Most problems in Red Neuronal MLP fall into one of a few categories: wrong input shape for the prediction panel, a hyperparameter configuration that prevents learning, or an environment issue. This page covers the 12 most common errors with their root cause and exact fix.
+
+<Tip>
+  The **Log** tab in the results panel is the first place to check when something goes wrong. It records every step of dataset loading, normalization, and training — including the full Python traceback when an error occurs. Open it before reading further.
+</Tip>
+
+## Common errors
+
+<AccordionGroup>
+  <Accordion title="NeuralNetwork object has no attribute 'forward'">
+    **Symptom:** An error dialog shows `'NeuralNetwork' object has no attribute 'forward'` when you click **Predecir**.
+
+    **Cause:** An older version of the code had only `forward_propagation()`. The prediction panel calls `forward()`.
+
+    **Fix:** This is already resolved in the current version. The `forward()` method at `model/neural_network.py:106` is a thin wrapper:
+
+    ```python model/neural_network.py
+    def forward(self, X):
+        activations, _ = self.forward_propagation(X)
+        return activations[-1]
+    ```
+
+    If you still see this error, make sure you are running the latest code from the repository.
+  </Accordion>
+
+  <Accordion title="Wrong number of features">
+    **Symptom:** The prediction panel shows `Número incorrecto de características. Esperado: 4, Recibido: 3`.
+
+    **Cause:** You entered fewer or more comma-separated values than the loaded dataset has features.
+
+    **Fix:** Match the number of values to the dataset:
+
+    | Dataset | Features required | Example input |
+    |---|---|---|
+    | Iris | 4 | `5.1,3.5,1.4,0.2` |
+    | Wine | 13 | `14.23,1.71,2.43,15.6,127,2.8,3.06,0.28,2.29,5.64,1.04,3.92,1065` |
+    | Breast Cancer | 30 | 30 numeric values |
+  </Accordion>
+
+  <Accordion title="Polynomial normalization changes the feature count">
+    **Symptom:** After selecting Polynomial normalization, the model reports a different number of features than the original dataset, and predictions fail with a feature mismatch.
+
+    **Cause:** Polynomial (degree 2, no bias) expansion transforms `n` input features into `n + n*(n+1)/2` output features. For example:
+
+    - Iris: 4 features → 14 features
+    - Wine: 13 features → 104 features
+    - Breast Cancer: 30 features → 495 features
+
+    **Fix:** The GUI updates the feature count automatically when you load the dataset with Polynomial selected. When making predictions, you must still enter the **original** feature values — the normalization is applied automatically before the network sees them.
+  </Accordion>
+
+  <Accordion title="Accuracy below 50%">
+    **Symptom:** Training finishes but test accuracy stays at 30–40%, or accuracy oscillates without improving.
+
+    **Cause:** Usually a learning rate or epoch count problem.
+
+    **Fix (in order of likelihood):**
+    1. Increase epochs to 200–500 — the model may simply not have trained long enough.
+    2. Lower the learning rate. Try `0.001` if you were using `0.01`, or `0.0001` if `0.001` did not help.
+    3. Add more hidden layers. Try `20,20` or `20,20,20`.
+    4. Change the activation function. If using ReLU, try `tanh`.
+    5. Make sure at least one normalization is selected — training without any normalization often produces poor results.
+  </Accordion>
+
+  <Accordion title="Training is very slow">
+    **Symptom:** A single training run takes several minutes.
+
+    **Cause:** Too many epochs, too many neurons, or Polynomial normalization on a large dataset.
+
+    **Fix:**
+    - Reduce epochs to 50–100 for an initial test run.
+    - Use fewer neurons: `10,10` instead of `100,100`.
+    - Increase batch size to `64` — fewer weight updates per epoch means faster wall-clock time.
+    - Avoid Polynomial normalization on Wine (104 features) or Breast Cancer (465 features) unless you need it.
+  </Accordion>
+
+  <Accordion title="Loss is not decreasing">
+    **Symptom:** The loss curve on the **Gráficas** tab is flat or barely moving after many epochs.
+
+    **Cause:** The learning rate is too high, the normalization is missing, or the architecture is too simple for the dataset.
+
+    **Fix:**
+    - Reduce the learning rate: try `0.001`.
+    - Check that a normalization is selected — raw Breast Cancer features span very different ranges and make optimization difficult.
+    - If using ReLU, try `tanh` or `sigmoid` — ReLU neurons can become inactive early in training if weights are initialized poorly.
+  </Accordion>
+
+  <Accordion title="Loss is NaN">
+    **Symptom:** The loss value in the log shows `nan` after the first few epochs.
+
+    **Cause:** The learning rate is so high that weights explode to infinity, producing `nan` in the forward pass.
+
+    **Fix:** Reduce the learning rate to `0.001` or lower and restart training. If `0.001` still produces NaN, try `0.0001`. Also verify that your normalization is not producing extreme values — if you stack multiple normalizations that amplify scale, that can also trigger numerical overflow.
+  </Accordion>
+
+  <Accordion title="Poor generalization (good train accuracy, low test accuracy)">
+    **Symptom:** Train accuracy is above 95% but test accuracy stays below 80%.
+
+    **Cause:** The model is overfitting — it has memorized the training data rather than learning generalizable patterns.
+
+    **Fix:**
+    - Reduce model size: try `10,10` instead of a deep architecture.
+    - Switch to **Robust** normalization, which is less sensitive to individual data points.
+    - Increase batch size to `64` — larger batches smooth out gradient updates and reduce overfitting.
+    - Reduce epochs: if the test accuracy peaked early and then dropped, you trained past the optimal point.
+  </Accordion>
+
+  <Accordion title="Prediction parse error">
+    **Symptom:** Clicking **Predecir** shows `Error al parsear valores: could not convert string to float`.
+
+    **Cause:** The input contains letters, semicolons, dashes, or other non-numeric characters.
+
+    **Fix:** Enter only numbers separated by commas. Spaces around commas are acceptable.
+
+    ```
+    # Incorrect
+    a,b,c,d
+    5.1; 3.5; 1.4
+    5.1 - 3.5 - 1.4
+
+    # Correct
+    5.1,3.5,1.4,0.2
+    5.1, 3.5, 1.4, 0.2
+    ```
+  </Accordion>
+
+  <Accordion title="Window does not display fully">
+    **Symptom:** Parts of the interface are cut off or the tabs are not visible.
+
+    **Cause:** Screen resolution or display scaling may prevent the auto-maximize from filling the screen.
+
+    **Fix:** This is resolved in the current version — the window opens maximized via `self.root.state('zoomed')`. If the issue persists, press **F11** to enter full-screen mode, or drag the window borders manually to resize it.
+  </Accordion>
+
+  <Accordion title="Charts are not updating">
+    **Symptom:** Training completes but the loss/accuracy charts remain empty or show data from a previous run.
+
+    **Cause:** A matplotlib threading issue with the Tkinter backend.
+
+    **Fix:**
+    1. Click away from the **Gráficas** tab and then back — this triggers a redraw.
+    2. Restart the application and retrain.
+    3. If the problem recurs, upgrade matplotlib:
+
+    ```bash
+    pip install matplotlib --upgrade
+    ```
+  </Accordion>
+
+  <Accordion title="Save model button is disabled">
+    **Symptom:** The **Guardar Modelo (JSON)** button is grayed out and cannot be clicked.
+
+    **Cause:** Training has not completed yet, or no training has been run in this session.
+
+    **Fix:** Wait for training to finish. The button enables automatically when the training loop completes. Note that the model is also saved automatically to `saved_models/` at the end of every training run — check that folder if the button remains disabled.
+  </Accordion>
+</AccordionGroup>
+
+## Quick reference
+
+| Symptom | Most likely fix |
+|---|---|
+| No attribute `forward` | Update to the latest code |
+| Feature count mismatch | Iris=4, Wine=13, Breast Cancer=30 |
+| Accuracy < 50% | Increase epochs to 200–500, lower learning rate |
+| Training very slow | Reduce epochs, use `10,10` layers, batch size 64 |
+| Loss NaN | Reduce learning rate to 0.001 or lower |
+| Loss not decreasing | Lower learning rate, add normalization |
+| Prediction parse error | Numbers only, comma-separated |
+| Overfitting | Reduce model size, switch to Robust normalization |
+| Window cut off | Press F11 |
+| Charts not updating | Switch tabs, or restart and retrain |
+
+If your issue is not listed here, open an issue on [GitHub](https://github.com/thefabobian/red-neuronal-MLP/issues) and include the full error message from the Log tab, the dataset you used, and your hyperparameter settings.

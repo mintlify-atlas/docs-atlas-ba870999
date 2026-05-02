@@ -1,133 +1,74 @@
 ---
-title: "Introduction"
-description: "Welcome to the new home for your documentation"
-icon: 'star'
+title: "Red Neuronal MLP: Train neural networks from scratch"
+description: "A desktop application for building, training, and visualizing multilayer perceptron networks using only NumPy — no TensorFlow or PyTorch required."
 ---
 
-## Setting up
+Red Neuronal MLP is a complete desktop application for training and experimenting with multilayer perceptron (MLP) neural networks. The entire network — forward propagation, backpropagation, and gradient descent — is implemented from scratch in NumPy, making it an ideal tool for understanding how neural networks work under the hood. A Tkinter GUI lets you configure, train, and visualize models interactively without writing any code.
 
-Get your documentation site up and running in minutes.
-
-<Card
-  title="Start here"
-  icon="rocket"
-  href="/quickstart"
-  horizontal
->
-  Follow our three step quickstart guide.
-</Card>
-
-## Make it yours
-
-Design a docs site that looks great and empowers your users.
-
-<Columns cols={2}>
-  <Card
-    title="Edit locally"
-    icon="pen-to-square"
-    href="/development"
-  >
-    Edit your docs locally and preview them in real time.
+<CardGroup cols={2}>
+  <Card title="Quickstart" icon="rocket" href="/quickstart">
+    Install dependencies and train your first neural network in minutes
   </Card>
-  <Card
-    title="Customize your site"
-    icon="palette"
-    href="/essentials/settings"
-  >
-    Customize the design and colors of your site to match your brand.
+  <Card title="Neural network concepts" icon="brain" href="/concepts/neural-networks">
+    Understand the MLP architecture, activation functions, and backpropagation
   </Card>
-    <Card
-    title="Set up navigation"
-    icon="map"
-    href="/essentials/navigation"
-  >
-    Organize your docs to help users find what they need and succeed with your product.
+  <Card title="Training guide" icon="play" href="/guides/training">
+    Configure layers, hyperparameters, and run training with real-time feedback
   </Card>
-  <Card
-    title="API documentation"
-    icon="terminal"
-    href="/api-reference/introduction"
-  >
-    Auto-generate API documentation from OpenAPI specifications.
+  <Card title="API reference" icon="code" href="/api/neural-network">
+    Explore the NeuralNetwork, DatasetLoader, and ModelSaver classes
   </Card>
-</Columns>
+</CardGroup>
 
-## Create beautiful pages
+## What you can do
 
-Everything you need to create world-class documentation.
+<CardGroup cols={2}>
+  <Card title="Build flexible architectures" icon="layer-group">
+    Configure any number of hidden layers and neurons per layer — no code required
+  </Card>
+  <Card title="Choose activation functions" icon="function">
+    Select ReLU, Sigmoid, or Tanh for hidden layers; softmax is applied automatically at output
+  </Card>
+  <Card title="Apply 10 normalization methods" icon="sliders">
+    Chain Standard, MinMax, Robust, L1/L2, Polynomial, and more preprocessing steps
+  </Card>
+  <Card title="Predict interactively" icon="wand-magic-sparkles">
+    Enter feature values and get class predictions with probability breakdowns in real time
+  </Card>
+  <Card title="Visualize decision boundaries" icon="chart-scatter">
+    See how the network partitions the feature space using PCA-reduced 2D plots
+  </Card>
+  <Card title="Save models as JSON" icon="floppy-disk">
+    Export weights, architecture, and training history in a human-readable format
+  </Card>
+</CardGroup>
 
-<Columns cols={2}>
-  <Card
-    title="Write with MDX"
-    icon="pen-fancy"
-    href="/essentials/markdown"
-  >
-    Use MDX to style your docs pages.
-  </Card>
-  <Card
-    title="Code samples"
-    icon="code"
-    href="/essentials/code"
-  >
-    Add sample code to demonstrate how to use your product.
-  </Card>
-  <Card
-    title="Images"
-    icon="image"
-    href="/essentials/images"
-  >
-    Display images and other media.
-  </Card>
-  <Card
-    title="Reusable snippets"
-    icon="recycle"
-    href="/essentials/reusable-snippets"
-  >
-    Write once and reuse across your docs.
-  </Card>
-</Columns>
+## Get started
 
-## Make your content agent ready
+<Steps>
+  <Step title="Install Python dependencies">
+    Requires Python 3.7+ and pip. Install the three required libraries:
+    ```bash
+    pip install numpy scikit-learn matplotlib
+    ```
+  </Step>
+  <Step title="Clone the repository">
+    ```bash
+    git clone https://github.com/thefabobian/red-neuronal-MLP.git
+    cd red-neuronal-MLP
+    ```
+  </Step>
+  <Step title="Launch the application">
+    ```bash
+    python main.py
+    ```
+    The GUI opens maximized and is ready to use immediately.
+  </Step>
+  <Step title="Train your first model">
+    Select the **Iris** dataset, keep the default **Standard** normalization, set layers to `10,10`, and click **Iniciar Entrenamiento**. You should reach ~96% test accuracy within 50 epochs.
+  </Step>
+</Steps>
 
-Make your docs work for humans and AI agents alike.
-
-<Columns cols={2}>
-  <Card
-    title="Prompt component"
-    icon="robot"
-    href="/agent-ready/prompt"
-  >
-    Embed shareable AI prompts readers can copy or open in Cursor.
-  </Card>
-  <Card
-    title="Visibility"
-    icon="eye"
-    href="/agent-ready/visibility"
-  >
-    Show different content to humans and agents reading your docs.
-  </Card>
-  <Card
-    title="Contextual menu"
-    icon="bolt"
-    href="/agent-ready/contextual"
-  >
-    Give readers one-click access to Claude, ChatGPT, Cursor, and more.
-  </Card>
-  <Card
-    title="AI coding tools"
-    icon="wand-magic-sparkles"
-    href="/ai-tools/claude-code"
-  >
-    Set up Claude Code, Cursor, or Windsurf with Mintlify's skill.
-  </Card>
-</Columns>
-
-## Need inspiration?
-
-<Card
-  title="See complete examples"
-  icon="stars"
-  href="https://mintlify.com/customers"
->
-  Browse our showcase of exceptional documentation sites.
-</Card>
+<Tip>
+  New to neural networks? Start with the [concepts overview](/concepts/neural-networks) to understand how the MLP works before diving into training.
+</Tip>

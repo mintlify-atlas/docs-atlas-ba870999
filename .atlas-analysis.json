@@ -1,0 +1,89 @@
+{
+  "projectType": "ai-ml",
+  "projectName": "Red Neuronal MLP",
+  "projectDescription": "A desktop application for training, visualizing, and making predictions with multilayer perceptron (MLP) neural networks, implemented from scratch using only NumPy with a Tkinter GUI.",
+  "theme": "palm",
+  "primaryColor": "#94cb04",
+  "lightColor": "#545454",
+  "darkColor": null,
+  "navigation": {
+    "tabs": [
+      {
+        "tab": "Documentation",
+        "groups": [
+          {
+            "group": "Get Started",
+            "pages": [
+              "introduction",
+              "quickstart"
+            ]
+          },
+          {
+            "group": "Concepts",
+            "pages": [
+              "concepts/neural-networks",
+              "concepts/normalization",
+              "concepts/datasets"
+            ]
+          },
+          {
+            "group": "Using the App",
+            "pages": [
+              "guides/training",
+              "guides/predictions",
+              "guides/visualization",
+              "guides/saving-models"
+            ]
+          },
+          {
+            "group": "Advanced",
+            "pages": [
+              "advanced/custom-datasets",
+              "advanced/hyperparameter-tuning",
+              "advanced/troubleshooting"
+            ]
+          }
+        ]
+      },
+      {
+        "tab": "API Reference",
+        "groups": [
+          {
+            "group": "Core Classes",
+            "pages": [
+              "api/neural-network",
+              "api/dataset-loader",
+              "api/model-saver"
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "keyFeatures": [
+    "MLP neural network implemented from scratch using NumPy (no TensorFlow/PyTorch)",
+    "Flexible architecture: configurable hidden layers, neurons, and activation functions (ReLU, Sigmoid, Tanh)",
+    "10 data normalization methods including Standard, MinMax, Robust, L1/L2, and Polynomial expansion",
+    "3 built-in classification datasets: Iris, Wine, and Breast Cancer",
+    "Real-time training visualization with loss/accuracy charts and decision boundary plots",
+    "Interactive prediction interface with probability evolution chart",
+    "Model persistence in human-readable JSON format",
+    "Tkinter GUI with threaded training to keep UI responsive"
+  ],
+  "publicApiSurface": [
+    "NeuralNetwork(layers, activation, learning_rate)",
+    "NeuralNetwork.train(X_train, y_train, X_test, y_test, epochs, batch_size, callback)",
+    "NeuralNetwork.forward(X)",
+    "NeuralNetwork.predict(X)",
+    "NeuralNetwork.accuracy(X, y)",
+    "NeuralNetwork.compute_loss(y_true, y_pred)",
+    "NeuralNetwork.get_architecture_info()",
+    "DatasetLoader.load_dataset(dataset_name, test_size, random_state)",
+    "DatasetLoader.apply_normalization(normalization_type)",
+    "DatasetLoader.get_train_data()",
+    "DatasetLoader.get_test_data()",
+    "ModelSaver.save_model(neural_network, history, dataset_info, config, filename)",
+    "ModelSaver.load_model(filepath)",
+    "ModelSaver.get_model_summary(filepath)"
+  ]
+}

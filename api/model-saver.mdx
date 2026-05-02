@@ -1,0 +1,208 @@
+---
+title: "ModelSaver class — Python model persistence reference"
+description: "Complete API reference for ModelSaver — saving trained models to JSON, loading them back as numpy arrays, and retrieving human-readable summaries."
+---
+
+The `ModelSaver` class handles persisting trained `NeuralNetwork` instances to disk as JSON files and reading them back. All methods are static, so you never need to instantiate the class. Saved files include the full architecture, serialized weights and biases, training history, dataset metadata, and final accuracy metrics. The `saved_models/` output directory is created automatically if it does not exist.
+
+## Import
+
+```python
+from model.model_saver import ModelSaver
+```
+
+<Note>
+  All methods are static. Call them directly on the class — `ModelSaver.save_model(...)` — without creating an instance.
+</Note>
+
+## Methods
+
+### save_model
+
+```python
+ModelSaver.save_model(neural_network, history, dataset_info, config, filename=None) → str
+```
+
+Serializes a trained network and its associated metadata to a JSON file inside the `saved_models/` directory.
+
+<ParamField path="neural_network" type="NeuralNetwork" required>
+  A trained `NeuralNetwork` instance. Its `weights`, `biases`, `layers`, `activation_name`, and `learning_rate` attributes are all serialized.
+</ParamField>
+
+<ParamField path="history" type="dict" required>
+  Training history dictionary as returned by `NeuralNetwork.train`. Expected keys: `'train_loss'`, `'train_accuracy'`, `'test_loss'`, `'test_accuracy'`.
+</ParamField>
+
+<ParamField path="dataset_info" type="dict" required>
+  Dataset metadata dictionary as returned by `DatasetLoader.load_dataset`. Stored verbatim in the output file.
+</ParamField>
+
+<ParamField path="config" type="dict" required>
+  Training configuration. Typically includes `'hidden_layers'`, `'activation'`, and `'learning_rate'` keys. Stored verbatim in the output file.
+</ParamField>
+
+<ParamField path="filename" type="str">
+  Optional filename for the saved file. When omitted, defaults to `modelo_YYYYMMDD_HHMMSS.json` using the current timestamp. The `saved_models/` directory is prepended automatically; do not include a directory path in this argument.
+</ParamField>
+
+**Returns** `str` — the relative filepath of the saved file (e.g. `saved_models/modelo_20251118_100537.json`).
+
+---
+
+### load_model
+
+```python
+ModelSaver.load_model(filepath) → dict
+```
+
+Reads a JSON model file from disk and converts the stored weight and bias lists back to numpy arrays.
+
+<ParamField path="filepath" type="str" required>
+  Path to the JSON file, as returned by `save_model`.
+</ParamField>
+
+**Returns** `dict` with the following keys:
+
+<ResponseField name="metadata" type="dict">
+  <Expandable title="properties">
+    <ResponseField name="timestamp" type="str">
+      ISO 8601 datetime string recorded when the model was saved (e.g. `"2025-11-18T10:05:37"`).
+    </ResponseField>
+    <ResponseField name="version" type="str">
+      File format version string (e.g. `"1.0"`).
+    </ResponseField>
+  </Expandable>
+</ResponseField>
+
+<ResponseField name="architecture" type="dict">
+  <Expandable title="properties">
+    <ResponseField name="layers" type="list[int]">
+      Layer sizes used to build the network.
+    </ResponseField>
+    <ResponseField name="activation" type="str">
+      Activation function name.
+    </ResponseField>
+    <ResponseField name="learning_rate" type="float">
+      Learning rate used during training.
+    </ResponseField>
+    <ResponseField name="total_parameters" type="int">
+      Total number of trainable parameters.
+    </ResponseField>
+  </Expandable>
+</ResponseField>
+
+<ResponseField name="weights" type="list">
+  Weights as nested Python lists (original JSON representation).
+</ResponseField>
+
+<ResponseField name="biases" type="list">
+  Biases as nested Python lists (original JSON representation).
+</ResponseField>
+
+<ResponseField name="weights_np" type="list[np.array]">
+  Weights converted to numpy arrays. One array per layer transition, suitable for direct use with `NeuralNetwork`.
+</ResponseField>
+
+<ResponseField name="biases_np" type="list[np.array]">
+  Biases converted to numpy arrays. One array per layer transition, suitable for direct use with `NeuralNetwork`.
+</ResponseField>
+
+<ResponseField name="training_config" type="dict">
+  The `config` dict passed to `save_model` (e.g. `{'hidden_layers': '10,10', 'epochs': 100, 'batch_size': 32}`).
+</ResponseField>
+
+<ResponseField name="dataset_info" type="dict">
+  The `dataset_info` dict passed to `save_model`.
+</ResponseField>
+
+<ResponseField name="training_history" type="dict">
+  Per-epoch lists: `train_loss`, `train_accuracy`, `test_loss`, `test_accuracy`.
+</ResponseField>
+
+<ResponseField name="final_metrics" type="dict">
+  <Expandable title="properties">
+    <ResponseField name="final_train_accuracy" type="float">
+      Training accuracy at the last epoch.
+    </ResponseField>
+    <ResponseField name="final_test_accuracy" type="float">
+      Test accuracy at the last epoch.
+    </ResponseField>
+    <ResponseField name="best_epoch" type="int">
+      Epoch number (1-indexed) at which the best test accuracy was achieved.
+    </ResponseField>
+    <ResponseField name="best_test_accuracy" type="float">
+      Highest test accuracy observed across all epochs.
+    </ResponseField>
+  </Expandable>
+</ResponseField>
+
+---
+
+### get_model_summary
+
+```python
+ModelSaver.get_model_summary(filepath) → str
+```
+
+Returns a compact human-readable summary of a saved model without returning all of its weights.
+
+<ParamField path="filepath" type="str" required>
+  Path to the JSON file, as returned by `save_model`.
+</ParamField>
+
+**Returns** `str` — a multi-line string containing: filename, save date, layer architecture, activation function, total parameter count, final test accuracy, and best test accuracy with the epoch it occurred on. Returns an error message string if the file cannot be read.
+
+## JSON file structure
+
+The file written by `save_model` follows this layout:
+
+```json
+{
+  "metadata": { "timestamp": "2025-11-18T10:05:37", "version": "1.0" },
+  "architecture": {
+    "layers": [4, 10, 10, 3],
+    "activation": "relu",
+    "learning_rate": 0.01,
+    "total_parameters": 183
+  },
+  "weights": [...],
+  "biases": [...],
+  "training_config": { "hidden_layers": "10,10", "epochs": 100, "batch_size": 32 },
+  "dataset_info": { "name": "Iris", "n_samples": 150, "n_features": 4, "n_classes": 3 },
+  "training_history": {
+    "train_loss": [...],
+    "train_accuracy": [...],
+    "test_loss": [...],
+    "test_accuracy": [...]
+  },
+  "final_metrics": {
+    "final_train_accuracy": 0.9821,
+    "final_test_accuracy": 0.9667,
+    "best_epoch": 45,
+    "best_test_accuracy": 0.9733
+  }
+}
+```
+
+## Full usage example
+
+```python
+from model.model_saver import ModelSaver
+
+# Save after training
+filepath = ModelSaver.save_model(
+    neural_network=nn,
+    history=history,
+    dataset_info=loader.dataset_info,
+    config={'hidden_layers': '10,10', 'activation': 'relu', 'learning_rate': 0.01}
+)
+print(f"Model saved to {filepath}")
+
+# Load later
+model_data = ModelSaver.load_model(filepath)
+weights = model_data['weights_np']
+biases = model_data['biases_np']
+
+# Quick summary
+print(ModelSaver.get_model_summary(filepath))
+```

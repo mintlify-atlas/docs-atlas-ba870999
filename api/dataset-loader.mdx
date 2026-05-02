@@ -1,0 +1,221 @@
+---
+title: "DatasetLoader class — Python dataset API reference"
+description: "Complete API reference for the DatasetLoader class — loading datasets, applying normalization chains, and accessing train/test splits with return values."
+---
+
+The `DatasetLoader` class manages loading, splitting, and normalizing the three built-in classification datasets. It applies StandardScaler by default on load and supports chaining additional normalization passes on top of the already-transformed data. After loading you can retrieve train/test arrays and dataset metadata at any time.
+
+## Import
+
+```python
+from datasets.dataset_loader import DatasetLoader
+```
+
+## Class attributes
+
+**`AVAILABLE_DATASETS`** — `dict` mapping dataset name to loader metadata. The three supported keys are:
+
+- `'Iris'` — 3-class flower classification, 4 features, 150 samples
+- `'Wine'` — 3-class wine classification, 13 features, 178 samples
+- `'Breast Cancer'` — 2-class cancer classification, 30 features, 569 samples
+
+**`NORMALIZATION_TYPES`** — `dict` mapping normalization name to the underlying scikit-learn transformer. The 10 supported keys are: `'Standard'`, `'MinMax'`, `'Robust'`, `'MaxAbs'`, `'L1'`, `'L2'`, `'Ridge'`, `'Lasso'`, `'ElasticNet'`, `'Polynomial'`.
+
+## Constructor
+
+```python
+DatasetLoader()
+```
+
+No parameters. Initializes internal state with a default `StandardScaler`. Call `load_dataset` before accessing any data.
+
+## Methods
+
+### load_dataset
+
+```python
+load_dataset(dataset_name, test_size=0.2, random_state=42) → dict
+```
+
+Loads a dataset, performs a stratified train/test split, and applies StandardScaler normalization. Calling this method again replaces any previously loaded data.
+
+<ParamField path="dataset_name" type="str" required>
+  Name of the dataset to load. Must be one of `'Iris'`, `'Wine'`, or `'Breast Cancer'`. Raises `ValueError` for any other value.
+</ParamField>
+
+<ParamField path="test_size" type="float" default="0.2">
+  Proportion of samples reserved for the test set. Must be between `0.0` and `1.0`.
+</ParamField>
+
+<ParamField path="random_state" type="int" default="42">
+  Random seed passed to `train_test_split` for reproducible splits.
+</ParamField>
+
+**Returns** `dict` with the following keys:
+
+<ResponseField name="name" type="str">
+  Dataset name as provided (e.g. `'Iris'`).
+</ResponseField>
+
+<ResponseField name="n_samples" type="int">
+  Total number of samples in the full dataset before splitting.
+</ResponseField>
+
+<ResponseField name="n_features" type="int">
+  Number of input features.
+</ResponseField>
+
+<ResponseField name="n_classes" type="int">
+  Number of unique target classes.
+</ResponseField>
+
+<ResponseField name="feature_names" type="list">
+  List of feature name strings as provided by scikit-learn.
+</ResponseField>
+
+<ResponseField name="target_names" type="list">
+  List of class name strings as provided by scikit-learn.
+</ResponseField>
+
+<ResponseField name="train_size" type="int">
+  Number of samples in the training split.
+</ResponseField>
+
+<ResponseField name="test_size" type="int">
+  Number of samples in the test split.
+</ResponseField>
+
+---
+
+### apply_normalization
+
+```python
+apply_normalization(normalization_type='Standard') → dict
+```
+
+Applies an additional normalization on top of the current training and test data. Normalization is fit on `X_train` and applied to both `X_train` and `X_test`. Calling this method multiple times chains the transformations sequentially.
+
+<ParamField path="normalization_type" type="str" default="Standard">
+  The normalization to apply. Must be one of: `'Standard'`, `'MinMax'`, `'Robust'`, `'MaxAbs'`, `'L1'`, `'L2'`, `'Ridge'`, `'Lasso'`, `'ElasticNet'`, `'Polynomial'`. Raises `ValueError` for unsupported values.
+</ParamField>
+
+**Returns** `dict` describing what was applied. The `'type'` key always contains the normalization name; additional keys depend on the type. For `'Polynomial'`, `'original_features'` and `'new_features'` are included.
+
+<Note>
+  `'Ridge'`, `'Lasso'`, and `'ElasticNet'` apply StandardScaler at the data level. The corresponding regularization is intended to be enforced during model training, not during preprocessing.
+</Note>
+
+---
+
+### get_train_data
+
+```python
+get_train_data() → tuple
+```
+
+Returns the current (normalized) training arrays.
+
+**Returns** `tuple` — `(X_train, y_train)` where `X_train` is `np.array` of shape `(n_train, n_features)` and `y_train` is `np.array` of integer class indices with shape `(n_train,)`.
+
+---
+
+### get_test_data
+
+```python
+get_test_data() → tuple
+```
+
+Returns the current (normalized) test arrays.
+
+**Returns** `tuple` — `(X_test, y_test)` where `X_test` is `np.array` of shape `(n_test, n_features)` and `y_test` is `np.array` of integer class indices with shape `(n_test,)`.
+
+---
+
+### get_input_size
+
+```python
+get_input_size() → int
+```
+
+Returns the number of features in the current `X_train`. This value may differ from the original `n_features` if a `'Polynomial'` normalization has been applied.
+
+**Returns** `int` — number of columns in `X_train`, or `0` if no dataset has been loaded.
+
+---
+
+### get_output_size
+
+```python
+get_output_size() → int
+```
+
+Returns the number of unique classes in `y_train`.
+
+**Returns** `int` — number of classes, or `0` if no dataset has been loaded.
+
+---
+
+### get_dataset_names
+
+```python
+get_dataset_names() → list
+```
+
+Returns the names of all available datasets.
+
+**Returns** `list[str]` — `['Iris', 'Wine', 'Breast Cancer']`.
+
+---
+
+### get_dataset_description
+
+```python
+get_dataset_description(dataset_name) → str
+```
+
+Returns a short human-readable description of a dataset.
+
+<ParamField path="dataset_name" type="str" required>
+  Name of the dataset. Must be one of `'Iris'`, `'Wine'`, or `'Breast Cancer'`.
+</ParamField>
+
+**Returns** `str` — description string, or an empty string if the name is not found.
+
+---
+
+### get_normalization_info
+
+```python
+get_normalization_info() → dict
+```
+
+Returns the name of the most recently applied normalization and the full list of available types.
+
+**Returns** `dict` with the following keys:
+
+<ResponseField name="current" type="str">
+  Name of the last normalization applied (e.g. `'Standard'`).
+</ResponseField>
+
+<ResponseField name="available" type="list[str]">
+  All 10 supported normalization type names.
+</ResponseField>
+
+## Full usage example
+
+```python
+from datasets.dataset_loader import DatasetLoader
+
+loader = DatasetLoader()
+info = loader.load_dataset('Iris', test_size=0.2, random_state=42)
+loader.apply_normalization('Standard')
+loader.apply_normalization('MinMax')  # chain multiple normalizations
+X_train, y_train = loader.get_train_data()
+X_test, y_test = loader.get_test_data()
+input_size = loader.get_input_size()
+output_size = loader.get_output_size()
+```
+
+<Tip>
+  Normalizations stack on top of each other. Each call to `apply_normalization` transforms the data that is already in memory, so calling `'Standard'` followed by `'MinMax'` applies both transforms in sequence rather than replacing the first.
+</Tip>

@@ -1,81 +1,107 @@
 ---
-title: "Quickstart"
-description: "Start building awesome documentation in minutes"
-icon: 'rocket'
+title: "Quickstart: install and train your first MLP model"
+description: "Install Red Neuronal MLP, load the Iris dataset, train your first neural network, and make a class prediction — all in under five minutes."
 ---
 
-## Get started in three steps
+This guide walks you through installing Red Neuronal MLP and completing a full training session from clone to prediction. By the end you will have a trained MLP model that classifies Iris flowers with around 96% accuracy and know how to make your first prediction using the GUI.
 
-Get your documentation site running locally and make your first customization.
+## Prerequisites
 
-### Step 1: Set up your local environment
+- Python 3.7 or later
+- pip
 
-<AccordionGroup>
-  <Accordion icon="copy" title="Clone your docs locally">
-    During the onboarding process, you created a GitHub repository with your docs content if you didn't already have one. You can find a link to this repository in your [dashboard](https://dashboard.mintlify.com).
-    
-    To clone the repository locally so that you can make and preview changes to your docs, follow the [Cloning a repository](https://docs.github.com/en/repositories/creating-and-managing-repositories/cloning-a-repository) guide in the GitHub docs.
-  </Accordion>
-  <Accordion icon="rectangle-terminal" title="Start the preview server">
-    1. Install the Mintlify CLI: `npm i -g mint`
-    2. Navigate to your docs directory and run: `mint dev`
-    3. Open `http://localhost:3000` to see your docs live!
-    
-    <Tip>Your preview updates automatically as you edit files.</Tip>
-  </Accordion>
-</AccordionGroup>
+No other tools are required. The application runs entirely in a desktop window with no server, browser, or GPU needed.
 
-### Step 2: Deploy your changes
+## Steps
 
-<AccordionGroup>
-  <Accordion icon="github" title="Install our GitHub app">
-    Install the Mintlify GitHub app from your [dashboard](https://dashboard.mintlify.com/settings/organization/github-app).
-    
-    Our GitHub app automatically deploys your changes to your docs site, so you don't need to manage deployments yourself.
-</Accordion>
-<Accordion icon="palette" title="Update your site name and colors">
-    For a first change, let's update the name and colors of your docs site.
+<Steps>
+  <Step title="Clone the repository">
+    Clone the project and change into its directory:
 
-    1. Open `docs.json` in your editor.
-    2. Change the `"name"` field to your project name.
-    3. Update the `"colors"` to match your brand.
-    4. Save and see your changes instantly at `http://localhost:3000`.
+    ```bash
+    git clone https://github.com/thefabobian/red-neuronal-MLP.git && cd red-neuronal-MLP
+    ```
+  </Step>
 
-    <Tip>Try changing the primary color to see an immediate difference!</Tip>
-  </Accordion>
-</AccordionGroup>
+  <Step title="Install dependencies">
+    Install the three required libraries from `requirements.txt`:
 
-### Step 3: Go live
+    ```bash
+    pip install -r requirements.txt
+    ```
 
-<Accordion icon="rocket" title="Publish your docs">
-  1. Commit and push your changes.
-  2. Your docs will update and be live in moments!
-</Accordion>
+    This installs:
+
+    | Package | Minimum version | Purpose |
+    |---------|----------------|---------|
+    | `numpy` | 1.21.0 | Neural network math |
+    | `scikit-learn` | 1.0.0 | Dataset loading and preprocessing |
+    | `matplotlib` | 3.4.0 | Training charts and plots |
+  </Step>
+
+  <Step title="Launch the app">
+    Start the application from the repository root:
+
+    ```bash
+    python main.py
+    ```
+
+    The Tkinter window opens maximized. You will see four sections on the left: normalization checkboxes, dataset selection, network configuration, and training controls.
+  </Step>
+
+  <Step title="Load the Iris dataset">
+    1. In the **Dataset** dropdown, select **Iris**.
+    2. Click **Cargar Dataset**.
+
+    The status area confirms the dataset loaded: 150 samples, 4 features, 3 classes (setosa, versicolor, virginica), split into 120 training and 30 test samples. The **Standard** normalization checkbox is already selected by default.
+  </Step>
+
+  <Step title="Configure the network">
+    In the network configuration section, set the following values:
+
+    | Field | Value |
+    |-------|-------|
+    | Capas (hidden layers) | `10,10` |
+    | Activacion | `relu` |
+    | Learning Rate | `0.01` |
+    | Epocas | `100` |
+    | Batch Size | `32` |
+
+    This creates a network with two hidden layers of 10 neurons each, an input layer of 4 neurons (one per Iris feature), and an output layer of 3 neurons (one per class).
+  </Step>
+
+  <Step title="Train the model">
+    Click **Iniciar Entrenamiento**. A progress bar tracks each epoch. The **Graficas** tab updates every 5 epochs with live loss and accuracy curves for both the training and test sets. Training 100 epochs on Iris takes a few seconds on any modern CPU.
+  </Step>
+
+  <Step title="Make a prediction">
+    1. Click the **Prediccion** tab.
+    2. In the input field, enter the following feature values for a setosa sample:
+
+    ```text
+    5.1,3.5,1.4,0.2
+    ```
+
+    3. Click **Predecir**.
+
+    The result shows the predicted class name, its class index, and the softmax probability for every class. A probability evolution chart displays the confidence scores for this prediction.
+  </Step>
+</Steps>
+
+<Note>
+  Expected result: with the configuration above, the model reaches approximately **96% test accuracy** on Iris within 100 epochs. The prediction for `5.1,3.5,1.4,0.2` should return **setosa** with high confidence (typically above 95%).
+</Note>
 
 ## Next steps
 
-Now that you have your docs running, explore these key features:
-
 <CardGroup cols={2}>
-
-<Card title="Write Content" icon="pen-to-square" href="/essentials/markdown">
-  Learn MDX syntax and start writing your documentation.
-</Card>
-
-<Card title="Customize style" icon="palette" href="/essentials/settings">
-  Make your docs match your brand perfectly.
-</Card>
-
-<Card title="Add code examples" icon="square-code" href="/essentials/code">
-  Include syntax-highlighted code blocks.
-</Card>
-
-<Card title="API documentation" icon="code" href="/api-reference/introduction">
-  Auto-generate API docs from OpenAPI specs.
-</Card>
-
+  <Card title="Training guide" icon="play" href="/guides/training">
+    Learn how to tune layers, activation functions, learning rate, and epochs for better results on Wine and Breast Cancer datasets.
+  </Card>
+  <Card title="Neural network concepts" icon="brain" href="/concepts/neural-networks">
+    Understand how forward propagation, backpropagation, and Xavier initialization work in this implementation.
+  </Card>
+  <Card title="Predictions" icon="wand-magic-sparkles" href="/guides/predictions">
+    Explore the full predictions interface, including how to interpret probability charts and use the 10-prediction history.
+  </Card>
 </CardGroup>
-
-<Note>
-  **Need help?** See our [full documentation](https://mintlify.com/docs) or join our [community](https://mintlify.com/community).
-</Note>

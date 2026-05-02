@@ -1,0 +1,90 @@
+---
+title: "Understand training visualizations in Red Neuronal MLP"
+description: "Read the Loss and Accuracy charts, Decision Boundary with PCA, Predictions chart, Metrics summary, and Log tab to evaluate your trained model."
+---
+
+The right panel of the application contains five tabs that update during and after training. Together they give you a complete picture of how the model learned, where it makes mistakes, and how confident it is when classifying new inputs. You can switch between tabs at any time — including while training is still running.
+
+## Overview of the five tabs
+
+The tabs appear in this order in the panel header:
+
+1. **Graficas** — real-time loss and accuracy line charts
+2. **Frontera de Decision** — 2D visualization of the learned decision boundary
+3. **Prediccion** — probability evolution chart for manual predictions
+4. **Metricas** — final numeric summary of training performance
+5. **Log** — timestamped record of every training event
+
+<AccordionGroup>
+  <Accordion title="Graficas (Charts)">
+    The Graficas tab shows two line charts that refresh every 5 epochs:
+
+    - **Loss chart** — cross-entropy loss for the training set (solid line) and test set (dashed line). Lower is better. Both lines should decrease over time and converge toward similar values.
+    - **Accuracy chart** — classification accuracy for the training set and test set. Higher is better. Both lines should rise and plateau near the same level.
+
+    The charts update incrementally rather than redrawing from scratch, so you can watch the curves form in real time without waiting for training to finish.
+
+    <Tip>
+      Good convergence looks like both train and test loss decreasing smoothly and stabilizing together. If the test loss starts rising while train loss keeps falling, the model is overfitting — the training set accuracy will pull ahead of test accuracy. Try reducing epochs, simplifying the architecture, or adding a regularization normalization such as Ridge or Lasso.
+    </Tip>
+  </Accordion>
+
+  <Accordion title="Frontera de Decision (Decision boundary)">
+    This tab renders a 2D scatter plot after training completes. The plot divides the feature space into colored regions, one per class. Points from the training set appear as circles and points from the test set appear as squares. The color of each point shows its true label, so you can immediately spot misclassifications where a point's color does not match its region.
+
+    The decision boundary is drawn by sampling a dense grid of points, running them through the model, and coloring each grid cell by the predicted class. A smooth, continuous boundary suggests the model has generalized well. An extremely irregular boundary that wraps tightly around individual training points is a sign of overfitting.
+
+    For datasets with more than two features, the application uses PCA to reduce the data to two dimensions for visualization. See the PCA section below for details.
+  </Accordion>
+
+  <Accordion title="Prediccion (Predictions)">
+    This tab shows the probability evolution chart described in the [predictions guide](/guides/predictions). It displays one line per class, each representing how the predicted probability for that class changed across your last 10 manual predictions.
+
+    The chart is only populated after you start making predictions from the Prediccion tab. It does not update during training.
+  </Accordion>
+
+  <Accordion title="Metricas (Metrics)">
+    The Metricas tab displays a text summary of the final training results, including:
+
+    - **Architecture** — the full layer configuration (e.g., `[4, 10, 10, 3]`), total parameter count, activation function, and learning rate
+    - **Final train loss and accuracy** — performance on the training set at the last epoch
+    - **Final test loss and accuracy** — performance on the held-out test set at the last epoch
+    - **Best epoch** — the epoch at which test accuracy was highest during the entire run
+
+    The best epoch value is especially useful for tuning: if the best epoch was much earlier than the total you set, you can reduce epochs in the next run to avoid unnecessary computation and potential overfitting.
+  </Accordion>
+
+  <Accordion title="Log">
+    The Log tab records a timestamped line for every significant event during training. Entries include:
+
+    - Dataset loaded — name, total samples, feature count, class count, and train/test split
+    - Normalization applied — which methods ran and what the resulting feature dimensions are
+    - Per-epoch progress — epoch number, train loss, train accuracy, test loss, and test accuracy (printed every 10 epochs to match the `verbose` setting in `NeuralNetwork.train`)
+    - Training complete — total time and final metrics
+
+    The log is useful for debugging: if accuracy is unexpectedly low, check whether the correct normalization was applied and whether the dataset loaded the expected number of features.
+  </Accordion>
+</AccordionGroup>
+
+## PCA and the decision boundary
+
+For datasets with more than two features — Wine (13 features) and Breast Cancer (30 features) — you cannot plot the decision boundary in the original feature space. The application automatically applies PCA to reduce the data to two dimensions before drawing the plot.
+
+```python
+from sklearn.decomposition import PCA
+
+pca = PCA(n_components=2)
+X_2d = pca.fit_transform(X)
+```
+
+PCA finds the two directions in the original feature space that capture the most variance. These become the x and y axes of the plot. For Breast Cancer, the first two principal components typically capture around 65% of the total variance, so the 2D view gives a reasonable — though incomplete — picture of class separation.
+
+<Note>
+  The decision boundary displayed on the plot is computed using a temporary model trained on the PCA-reduced data for visualization purposes only. Your actual trained model continues to use the full original feature set when you make predictions.
+</Note>
+
+## Reading loss and accuracy curves
+
+<Tip>
+  A well-trained model shows both train and test loss decreasing smoothly and leveling off near the same value. The accuracy curves mirror this — both rising and stabilizing within a few percentage points of each other. A gap larger than 10 percentage points between train accuracy and test accuracy is a warning sign of overfitting: consider reducing the number of epochs, simplifying the layer configuration, or adding Ridge or Lasso normalization.
+</Tip>

@@ -1,0 +1,134 @@
+---
+title: "How to add custom datasets to Red Neuronal MLP app"
+description: "Extend Red Neuronal MLP with new sklearn datasets or custom CSV and Excel data by modifying the DatasetLoader class in datasets/dataset_loader.py."
+---
+
+Red Neuronal MLP ships with three built-in datasets — Iris, Wine, and Breast Cancer — but you can add any classification dataset you like. The `DatasetLoader` class uses a single dictionary to register datasets, so adding a new one takes only two edits: one import line and one dictionary entry.
+
+## How DatasetLoader works
+
+All available datasets are declared in the `AVAILABLE_DATASETS` class attribute inside `datasets/dataset_loader.py`. Each entry maps a display name (the string that appears in the GUI dropdown) to a dict with two keys:
+
+- `'description'` — a short string shown in the dataset info panel
+- `'loader'` — a callable with no required arguments that returns an object with `.data`, `.target`, `.feature_names`, and `.target_names` attributes
+
+When you click **Cargar Dataset**, `load_dataset()` calls `loader()`, splits the result into train/test sets with `train_test_split`, and stores the feature matrix and labels. Any callable that returns the right interface will work.
+
+## Method 1: Adding a scikit-learn dataset
+
+All built-in sklearn datasets follow the same interface, so they drop in with minimal effort.
+
+<Steps>
+  <Step title="Open datasets/dataset_loader.py">
+    This file is at the root of the `datasets/` folder. All changes stay inside this one file.
+  </Step>
+  <Step title="Import the new loader function">
+    Extend the existing import on line 6 to include the dataset you want. For example, to add `load_digits`:
+
+    ```python datasets/dataset_loader.py
+    from sklearn.datasets import load_iris, load_wine, load_breast_cancer, load_digits
+    ```
+  </Step>
+  <Step title="Add an entry to AVAILABLE_DATASETS">
+    Insert a new key into the `AVAILABLE_DATASETS` dict (lines 16–29). Use any display name you like as the key:
+
+    ```python datasets/dataset_loader.py
+    from sklearn.datasets import load_iris, load_wine, load_breast_cancer, load_digits
+
+    AVAILABLE_DATASETS = {
+        'Iris': {
+            'description': 'Clasificación de flores Iris (3 clases, 4 características)',
+            'loader': load_iris
+        },
+        'Wine': {
+            'description': 'Clasificación de vinos (3 clases, 13 características)',
+            'loader': load_wine
+        },
+        'Breast Cancer': {
+            'description': 'Clasificación de cáncer de mama (2 clases, 30 características)',
+            'loader': load_breast_cancer
+        },
+        'Digits': {
+            'description': 'Digit recognition (10 classes, 64 features)',
+            'loader': load_digits
+        }
+    }
+    ```
+  </Step>
+  <Step title="Launch the app and verify">
+    Run `python main.py`. Your new dataset name appears in the dropdown immediately — no other changes required.
+
+    ```bash
+    python main.py
+    ```
+  </Step>
+</Steps>
+
+## Method 2: Adding a custom CSV or Excel dataset
+
+If your data lives in a CSV or Excel file, create a loader function that reads the file and returns a `sklearn.datasets.Bunch` object. The `Bunch` class is a simple namespace that provides the `.data`, `.target`, `.feature_names`, and `.target_names` attributes that `load_dataset()` expects.
+
+Add the following function anywhere in `datasets/dataset_loader.py` outside the class definition, then add it to `AVAILABLE_DATASETS` the same way as a sklearn dataset:
+
+```python datasets/dataset_loader.py
+def load_custom_csv():
+    """
+    Loads a custom dataset from a CSV file.
+    The last column is treated as the class label (target).
+    """
+    import pandas as pd
+    from sklearn.datasets import Bunch
+    from sklearn.preprocessing import LabelEncoder
+
+    df = pd.read_csv('ruta/a/tu/archivo.csv')
+
+    X = df.iloc[:, :-1].values   # all columns except the last
+    y = df.iloc[:, -1].values    # last column as labels
+
+    # Convert string labels to integers (0, 1, 2, ...)
+    le = LabelEncoder()
+    y = le.fit_transform(y)
+
+    return Bunch(
+        data=X,
+        target=y,
+        feature_names=list(df.columns[:-1]),
+        target_names=le.classes_.tolist()
+    )
+```
+
+Then register it:
+
+```python datasets/dataset_loader.py
+AVAILABLE_DATASETS = {
+    # ... existing entries ...
+    'Mi Dataset': {
+        'description': 'Mi dataset personalizado desde CSV',
+        'loader': load_custom_csv
+    }
+}
+```
+
+## Data requirements
+
+Your dataset must satisfy these constraints to work with the MLP implementation:
+
+- **Classification only** — regression targets (continuous values) are not supported. The network uses softmax output and cross-entropy loss, which require discrete integer class labels.
+- **Numeric features** — all values in `.data` must be floats or integers. Convert categorical columns with `sklearn.preprocessing.LabelEncoder` or `pandas.Categorical` before returning.
+- **Integer class labels starting at 0** — `.target` must contain integers `0, 1, 2, …`. `LabelEncoder.fit_transform()` handles this automatically.
+- **No missing values** — drop or impute `NaN` values before building the `Bunch` object.
+
+## Available sklearn classification datasets
+
+These datasets are available in scikit-learn and work without any extra loading logic:
+
+| Import name | Classes | Features | Notes |
+|---|---|---|---|
+| `load_digits` | 10 | 64 | Handwritten digit recognition |
+| `fetch_olivetti_faces` | 40 | 4096 | Facial recognition |
+| `fetch_20newsgroups` | 20 | varies | Text classification |
+| `fetch_covtype` | 7 | 54 | Forest cover type |
+
+<Warning>
+  Applying **Polynomial** normalization significantly expands the feature count. Breast Cancer has 30 features, which degree-2 polynomial expansion (no bias term) grows to 495 features — a 16.5× increase. This raises memory usage and training time substantially. The `apply_normalization()` method updates `dataset_info['n_features']` automatically, but you must adjust your hidden layer sizes to match the new input dimension.
+</Warning>

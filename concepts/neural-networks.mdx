@@ -1,0 +1,258 @@
+---
+title: 'How Red Neuronal MLP builds the network from scratch'
+description: 'How Red Neuronal MLP implements an MLP in NumPy: Xavier initialization, forward propagation, backpropagation, softmax output, and mini-batch gradient descent.'
+---
+
+A **multilayer perceptron (MLP)** is a feedforward neural network made up of an input layer, one or more hidden layers, and an output layer. Red Neuronal MLP implements this architecture entirely from scratch using NumPy — no TensorFlow or PyTorch required. Every step, from weight initialization to gradient updates, is computed explicitly so you can observe exactly how the network learns.
+
+## Architecture
+
+The network is defined by a list of integers where each value is the number of neurons in that layer:
+
+```python
+layers = [input_size, hidden_1, hidden_2, ..., output_size]
+
+# Example: 4 inputs, two hidden layers of 10, 3 output classes
+layers = [4, 10, 10, 3]
+```
+
+To create a network, pass `layers`, an activation function name, and a learning rate to the constructor:
+
+```python
+from model.neural_network import NeuralNetwork
+
+nn = NeuralNetwork(
+    layers=[4, 10, 10, 3],
+    activation='relu',
+    learning_rate=0.01
+)
+```
+
+### Xavier initialization
+
+Weights are initialized using Xavier uniform initialization to keep activations in a reasonable range at the start of training. Biases are initialized to zero.
+
+```python
+def _initialize_parameters(self):
+    """Initializes weights and biases using Xavier initialization."""
+    np.random.seed(42)
+    for i in range(self.num_layers - 1):
+        # Xavier initialization
+        limit = np.sqrt(6 / (self.layers[i] + self.layers[i + 1]))
+        weight = np.random.uniform(-limit, limit, (self.layers[i], self.layers[i + 1]))
+        bias = np.zeros((1, self.layers[i + 1]))
+
+        self.weights.append(weight)
+        self.biases.append(bias)
+```
+
+The formula `limit = sqrt(6 / (fan_in + fan_out))` sets the uniform sampling range based on the number of neurons feeding into and out of each layer. This prevents vanishing or exploding gradients from the first forward pass.
+
+## Activation functions
+
+Each hidden layer applies a non-linear activation function element-wise after the linear transformation. The output layer always uses softmax instead.
+
+<Tabs>
+  <Tab title="ReLU">
+    ReLU is the default and recommended activation for most tasks. It passes positive values unchanged and zeros out negatives.
+
+    ```python
+    def _activation(self, z):
+        if self.activation_name == 'relu':
+            return np.maximum(0, z)
+    ```
+
+    Derivative used during backpropagation:
+
+    ```python
+    def _activation_derivative(self, z):
+        if self.activation_name == 'relu':
+            return (z > 0).astype(float)
+    ```
+  </Tab>
+  <Tab title="Sigmoid">
+    Sigmoid squashes all values to the range `[0, 1]`. The implementation clips inputs to prevent overflow in `exp`.
+
+    ```python
+    def _activation(self, z):
+        elif self.activation_name == 'sigmoid':
+            return 1 / (1 + np.exp(-np.clip(z, -500, 500)))
+    ```
+
+    Derivative:
+
+    ```python
+    def _activation_derivative(self, z):
+        elif self.activation_name == 'sigmoid':
+            sig = self._activation(z)
+            return sig * (1 - sig)
+    ```
+  </Tab>
+  <Tab title="Tanh">
+    Tanh maps values to `[-1, 1]` and is centered at zero, which can improve convergence compared to sigmoid in some cases.
+
+    ```python
+    def _activation(self, z):
+        elif self.activation_name == 'tanh':
+            return np.tanh(z)
+    ```
+
+    Derivative:
+
+    ```python
+    def _activation_derivative(self, z):
+        elif self.activation_name == 'tanh':
+            return 1 - np.tanh(z) ** 2
+    ```
+  </Tab>
+</Tabs>
+
+## Forward propagation
+
+`forward_propagation()` passes an input matrix `X` through every layer and returns two lists: all layer activations and all pre-activations (the values before the activation function is applied).
+
+```python
+def forward_propagation(self, X):
+    activations = [X]
+    pre_activations = []
+
+    current_activation = X
+
+    # Hidden layers
+    for i in range(self.num_layers - 2):
+        z = np.dot(current_activation, self.weights[i]) + self.biases[i]
+        pre_activations.append(z)
+        current_activation = self._activation(z)
+        activations.append(current_activation)
+
+    # Output layer (softmax)
+    z_output = np.dot(current_activation, self.weights[-1]) + self.biases[-1]
+    pre_activations.append(z_output)
+    output = self._softmax(z_output)
+    activations.append(output)
+
+    return activations, pre_activations
+```
+
+For each hidden layer, the method computes `z = X @ W + b`, stores `z` in `pre_activations`, applies the activation function, and appends the result to `activations`. The output layer skips the hidden activation and applies softmax instead, converting raw scores into class probabilities.
+
+### Softmax output
+
+```python
+def _softmax(self, z):
+    exp_z = np.exp(z - np.max(z, axis=1, keepdims=True))
+    return exp_z / np.sum(exp_z, axis=1, keepdims=True)
+```
+
+Subtracting `max(z)` before exponentiating is a numerical stability trick that prevents overflow without changing the result. The output is a probability distribution across all classes that sums to 1.
+
+## Backpropagation
+
+`backward_propagation()` computes the gradients of the loss with respect to every weight and bias in the network, working layer by layer from output back to input.
+
+```python
+def backward_propagation(self, X, y, activations, pre_activations):
+    m = X.shape[0]
+    weight_gradients = []
+    bias_gradients = []
+
+    # One-hot encode the true labels
+    y_onehot = np.zeros((m, self.layers[-1]))
+    y_onehot[np.arange(m), y] = 1
+
+    # Output layer delta: difference between prediction and truth
+    delta = activations[-1] - y_onehot
+
+    # Backpropagate through layers
+    for i in range(self.num_layers - 2, -1, -1):
+        weight_grad = np.dot(activations[i].T, delta) / m
+        bias_grad = np.sum(delta, axis=0, keepdims=True) / m
+
+        weight_gradients.insert(0, weight_grad)
+        bias_gradients.insert(0, bias_grad)
+
+        if i > 0:
+            delta = np.dot(delta, self.weights[i].T) * self._activation_derivative(pre_activations[i - 1])
+
+    return weight_gradients, bias_gradients
+```
+
+The steps are:
+
+1. **One-hot encode** the integer label vector `y` into a matrix where each row has a single `1` at the correct class index.
+2. **Compute the output delta** as `activations[-1] - y_onehot`. For softmax with cross-entropy loss, this is the exact gradient — no further chain rule term is needed at the output.
+3. **Loop backwards** through each layer, computing weight and bias gradients by multiplying the incoming delta against the previous layer's activations, then propagating the delta further back using the transposed weights and the activation derivative at each hidden layer's pre-activation.
+
+### Parameter update
+
+After gradients are computed, `update_parameters()` applies standard gradient descent:
+
+```python
+def update_parameters(self, weight_gradients, bias_gradients):
+    for i in range(len(self.weights)):
+        self.weights[i] -= self.learning_rate * weight_gradients[i]
+        self.biases[i] -= self.learning_rate * bias_gradients[i]
+```
+
+## Training loop
+
+`train()` implements mini-batch gradient descent. Each epoch, the training data is shuffled and split into batches. For each batch, the network runs a full forward pass, backward pass, and parameter update cycle.
+
+```python
+def train(self, X_train, y_train, X_test=None, y_test=None,
+          epochs=100, batch_size=32, verbose=True, callback=None):
+    n_samples = X_train.shape[0]
+
+    for epoch in range(epochs):
+        # Shuffle training data
+        indices = np.random.permutation(n_samples)
+        X_shuffled = X_train[indices]
+        y_shuffled = y_train[indices]
+
+        # Process each mini-batch
+        for i in range(0, n_samples, batch_size):
+            X_batch = X_shuffled[i:i + batch_size]
+            y_batch = y_shuffled[i:i + batch_size]
+
+            # Forward pass
+            activations, pre_activations = self.forward_propagation(X_batch)
+
+            # Backward pass
+            weight_grads, bias_grads = self.backward_propagation(
+                X_batch, y_batch, activations, pre_activations
+            )
+
+            # Update parameters
+            self.update_parameters(weight_grads, bias_grads)
+
+        # Compute and record metrics for the full training set
+        train_activations, _ = self.forward_propagation(X_train)
+        train_loss = self.compute_loss(y_train, train_activations[-1])
+        train_acc = self.accuracy(X_train, y_train)
+        ...
+```
+
+Shuffling at the start of each epoch ensures the network does not learn a spurious ordering in the data. Metrics are computed on the full training set after each epoch so that the loss and accuracy curves shown in the UI are smooth.
+
+## Loss function
+
+The network uses categorical cross-entropy loss, which measures how far the predicted probability distribution is from the true one-hot labels.
+
+```python
+def compute_loss(self, y_true, y_pred):
+    """Calculates loss using cross-entropy."""
+    m = y_true.shape[0]
+    y_onehot = np.zeros((m, self.layers[-1]))
+    y_onehot[np.arange(m), y_true] = 1
+
+    # Clip predictions to avoid log(0)
+    y_pred = np.clip(y_pred, 1e-10, 1 - 1e-10)
+    loss = -np.sum(y_onehot * np.log(y_pred)) / m
+    return loss
+```
+
+Predictions are clipped to `[1e-10, 1 - 1e-10]` before taking the log to prevent numerical errors when the network is very confident (or very wrong).
+
+<Note>
+The loss returned by `compute_loss()` is the **average** cross-entropy across all samples in the batch (`/ m`), not the sum. This makes the loss value independent of batch size.
+</Note>

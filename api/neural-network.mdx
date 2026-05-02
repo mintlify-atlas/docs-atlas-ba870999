@@ -1,0 +1,281 @@
+---
+title: "NeuralNetwork class — Python MLP API reference guide"
+description: "Full API reference for the NeuralNetwork class — constructor, training, inference, and utility methods with parameter types, defaults, and return values."
+---
+
+The `NeuralNetwork` class implements a fully-connected multilayer perceptron (MLP) from scratch using NumPy. It supports configurable layer sizes, three activation functions, mini-batch gradient descent with backpropagation, and optional test-set evaluation during training. Weights are initialized using Xavier uniform initialization.
+
+## Import
+
+```python
+from model.neural_network import NeuralNetwork
+```
+
+## Constructor
+
+```python
+NeuralNetwork(layers, activation='relu', learning_rate=0.01)
+```
+
+<ParamField path="layers" type="list" required>
+  List of integers defining the number of neurons in each layer. The first element is the input size and the last element is the number of output classes. Example: `[4, 10, 10, 3]` creates a network with 4 inputs, two hidden layers of 10 neurons each, and 3 output classes.
+</ParamField>
+
+<ParamField path="activation" type="str" default="relu">
+  Activation function applied to hidden layers. Accepted values: `'relu'`, `'sigmoid'`, `'tanh'`. The output layer always uses softmax regardless of this setting.
+</ParamField>
+
+<ParamField path="learning_rate" type="float" default="0.01">
+  Step size used by gradient descent when updating weights and biases.
+</ParamField>
+
+### Example
+
+```python
+from model.neural_network import NeuralNetwork
+
+nn = NeuralNetwork(layers=[4, 10, 10, 3], activation='relu', learning_rate=0.01)
+```
+
+## Methods
+
+### train
+
+```python
+train(X_train, y_train, X_test=None, y_test=None, epochs=100, batch_size=32, verbose=True, callback=None) → dict
+```
+
+Trains the network using mini-batch gradient descent. Returns a history dictionary containing per-epoch loss and accuracy for both the training set and (optionally) the test set.
+
+<ParamField path="X_train" type="np.array" required>
+  Training feature matrix of shape `(n_samples, n_features)`.
+</ParamField>
+
+<ParamField path="y_train" type="np.array" required>
+  Training labels as integer class indices of shape `(n_samples,)`.
+</ParamField>
+
+<ParamField path="X_test" type="np.array">
+  Test feature matrix. When provided alongside `y_test`, test metrics are recorded each epoch.
+</ParamField>
+
+<ParamField path="y_test" type="np.array">
+  Test labels as integer class indices.
+</ParamField>
+
+<ParamField path="epochs" type="int" default="100">
+  Number of full passes over the training data.
+</ParamField>
+
+<ParamField path="batch_size" type="int" default="32">
+  Number of samples per mini-batch.
+</ParamField>
+
+<ParamField path="verbose" type="bool" default="True">
+  When `True`, prints loss and accuracy to stdout every 10 epochs.
+</ParamField>
+
+<ParamField path="callback" type="function">
+  Optional callable invoked at the end of each epoch with signature `callback(epoch, total_epochs, history)`. Use this to update a UI or log progress.
+</ParamField>
+
+**Returns** `dict` — the training history (see [Training history](#training-history) below).
+
+---
+
+### forward
+
+```python
+forward(X) → np.array
+```
+
+Runs a forward pass and returns softmax class probabilities.
+
+<ParamField path="X" type="np.array" required>
+  Input feature matrix of shape `(n_samples, n_features)`.
+</ParamField>
+
+**Returns** `np.array` of shape `(n_samples, n_classes)` — softmax probability distribution over classes for each sample.
+
+---
+
+### predict
+
+```python
+predict(X) → np.array
+```
+
+Returns the predicted class index for each sample.
+
+<ParamField path="X" type="np.array" required>
+  Input feature matrix of shape `(n_samples, n_features)`.
+</ParamField>
+
+**Returns** `np.array` of shape `(n_samples,)` — integer class indices corresponding to the highest-probability class.
+
+---
+
+### accuracy
+
+```python
+accuracy(X, y) → float
+```
+
+Computes the fraction of correctly classified samples.
+
+<ParamField path="X" type="np.array" required>
+  Input feature matrix of shape `(n_samples, n_features)`.
+</ParamField>
+
+<ParamField path="y" type="np.array" required>
+  True class labels as integer indices of shape `(n_samples,)`.
+</ParamField>
+
+**Returns** `float` in the range `[0.0, 1.0]`.
+
+---
+
+### compute_loss
+
+```python
+compute_loss(y_true, y_pred) → float
+```
+
+Computes the mean cross-entropy loss between true labels and predicted probabilities.
+
+<ParamField path="y_true" type="np.array" required>
+  True class labels as integer indices of shape `(n_samples,)`.
+</ParamField>
+
+<ParamField path="y_pred" type="np.array" required>
+  Predicted probability distributions of shape `(n_samples, n_classes)`, as returned by `forward`.
+</ParamField>
+
+**Returns** `float` — the mean cross-entropy loss. Values are clipped to avoid `log(0)`.
+
+---
+
+### forward_propagation
+
+```python
+forward_propagation(X) → tuple
+```
+
+Performs a full forward pass and returns intermediate values needed for backpropagation.
+
+<ParamField path="X" type="np.array" required>
+  Input feature matrix of shape `(n_samples, n_features)`.
+</ParamField>
+
+**Returns** `tuple` — `(activations, pre_activations)` where:
+- `activations` is a list of `np.array` values, one per layer (including input and output)
+- `pre_activations` is a list of `np.array` values for the weighted sums before activation, one per layer (excluding input)
+
+---
+
+### backward_propagation
+
+```python
+backward_propagation(X, y, activations, pre_activations) → tuple
+```
+
+Computes gradients via backpropagation given the outputs of a forward pass.
+
+<ParamField path="X" type="np.array" required>
+  Input feature matrix used in the corresponding forward pass, shape `(n_samples, n_features)`.
+</ParamField>
+
+<ParamField path="y" type="np.array" required>
+  True class labels as integer indices of shape `(n_samples,)`.
+</ParamField>
+
+<ParamField path="activations" type="list" required>
+  List of activation arrays returned by `forward_propagation`.
+</ParamField>
+
+<ParamField path="pre_activations" type="list" required>
+  List of pre-activation arrays returned by `forward_propagation`.
+</ParamField>
+
+**Returns** `tuple` — `(weight_gradients, bias_gradients)` where each is a list of `np.array` values, one per weight matrix / bias vector.
+
+---
+
+### update_parameters
+
+```python
+update_parameters(weight_gradients, bias_gradients) → None
+```
+
+Applies one gradient descent step, updating all weights and biases in place.
+
+<ParamField path="weight_gradients" type="list" required>
+  List of weight gradient arrays, as returned by `backward_propagation`.
+</ParamField>
+
+<ParamField path="bias_gradients" type="list" required>
+  List of bias gradient arrays, as returned by `backward_propagation`.
+</ParamField>
+
+**Returns** `None`.
+
+---
+
+### get_architecture_info
+
+```python
+get_architecture_info() → dict
+```
+
+Returns a summary of the network's configuration and parameter count.
+
+**Returns** `dict` with the following keys:
+
+<ResponseField name="layers" type="list">
+  The layer sizes list used to construct the network (e.g. `[4, 10, 10, 3]`).
+</ResponseField>
+
+<ResponseField name="total_parameters" type="int">
+  Total number of trainable parameters (weights + biases) across all layers.
+</ResponseField>
+
+<ResponseField name="activation" type="str">
+  The name of the hidden-layer activation function in use.
+</ResponseField>
+
+<ResponseField name="learning_rate" type="float">
+  The learning rate used during gradient descent.
+</ResponseField>
+
+## Training history
+
+The `dict` returned by `train` contains four lists, each with one entry per epoch:
+
+<ResponseField name="train_loss" type="list[float]">
+  Cross-entropy loss computed on the full training set after each epoch.
+</ResponseField>
+
+<ResponseField name="train_accuracy" type="list[float]">
+  Classification accuracy on the full training set after each epoch.
+</ResponseField>
+
+<ResponseField name="test_loss" type="list[float]">
+  Cross-entropy loss on the test set. Populated only when `X_test` and `y_test` are provided; otherwise an empty list.
+</ResponseField>
+
+<ResponseField name="test_accuracy" type="list[float]">
+  Classification accuracy on the test set. Populated only when `X_test` and `y_test` are provided; otherwise an empty list.
+</ResponseField>
+
+## Full usage example
+
+```python
+import numpy as np
+from model.neural_network import NeuralNetwork
+
+nn = NeuralNetwork(layers=[4, 10, 10, 3], activation='relu', learning_rate=0.01)
+history = nn.train(X_train, y_train, X_test, y_test, epochs=100, batch_size=32)
+predictions = nn.predict(X_test)
+acc = nn.accuracy(X_test, y_test)
+probs = nn.forward(X_test)
+```

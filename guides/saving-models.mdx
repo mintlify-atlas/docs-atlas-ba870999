@@ -1,0 +1,142 @@
+---
+title: "Save and load your trained model files in JSON format"
+description: "Models save automatically to saved_models/ after each training run as timestamped JSON files containing weights, architecture, and training history."
+---
+
+Every time training completes successfully, the application saves the trained model to disk automatically. No button click or extra step is required. The saved file is a human-readable JSON document that contains everything needed to understand, reproduce, or programmatically reload the model.
+
+## Automatic saving
+
+At the end of each training run, the application calls `ModelSaver.save_model()` and writes a file to the `saved_models/` directory inside the project folder. The directory is created automatically if it does not exist.
+
+You can train multiple models in one session — each run produces a separate file with a unique timestamp in its name.
+
+## File naming
+
+Files follow the pattern:
+
+```text
+saved_models/modelo_YYYYMMDD_HHMMSS.json
+```
+
+For example, a model saved on November 18, 2025 at 10:05:37 would be named:
+
+```text
+saved_models/modelo_20251118_100537.json
+```
+
+## JSON structure
+
+The file contains seven top-level keys:
+
+```json
+{
+  "metadata": {
+    "timestamp": "2025-11-18T10:05:37.123456",
+    "version": "1.0"
+  },
+  "architecture": {
+    "layers": [4, 10, 10, 3],
+    "activation": "relu",
+    "learning_rate": 0.01,
+    "total_parameters": 183
+  },
+  "weights": [...],
+  "biases": [...],
+  "training_config": {
+    "hidden_layers": "10,10",
+    "activation": "relu",
+    "learning_rate": 0.01,
+    "epochs": 100,
+    "batch_size": 32,
+    "normalizations": ["Standard"]
+  },
+  "dataset_info": {
+    "name": "Iris",
+    "n_samples": 150,
+    "n_features": 4,
+    "n_classes": 3,
+    "target_names": ["setosa", "versicolor", "virginica"]
+  },
+  "training_history": {
+    "train_loss": [...],
+    "train_accuracy": [...],
+    "test_loss": [...],
+    "test_accuracy": [...]
+  },
+  "final_metrics": {
+    "final_train_loss": 0.0523,
+    "final_train_accuracy": 0.9821,
+    "final_test_loss": 0.0687,
+    "final_test_accuracy": 0.9667,
+    "best_epoch": 45,
+    "best_test_accuracy": 0.9667
+  }
+}
+```
+
+The `weights` and `biases` arrays contain one entry per layer, serialized from NumPy arrays to nested Python lists for JSON compatibility. The `training_history` arrays have one value per epoch for all four tracked metrics.
+
+## ModelSaver API
+
+The `ModelSaver` class in `model/model_saver.py` provides three static methods:
+
+**`ModelSaver.save_model(neural_network, history, dataset_info, config, filename=None)`**
+Writes the trained model to `saved_models/`. If `filename` is omitted, a timestamped name is generated automatically. Returns the full file path.
+
+**`ModelSaver.load_model(filepath)`**
+Reads a JSON file and returns a dictionary with all model data. The weights and biases are also converted back to NumPy arrays and stored under the keys `weights_np` and `biases_np`.
+
+**`ModelSaver.get_model_summary(filepath)`**
+Returns a formatted string with the model filename, timestamp, layer configuration, activation, parameter count, and best test accuracy — without loading the full weight arrays into memory.
+
+For the complete class documentation, see the [ModelSaver API reference](/api/model-saver).
+
+## Current limitation
+
+The GUI saves models automatically but does not currently support loading a saved model back into the interface. If you want to resume training from a checkpoint or use a saved model for predictions without retraining, you need to load it programmatically.
+
+<Warning>
+  There is no in-app way to load a saved model for GUI predictions at this time. This feature is planned for a future release.
+</Warning>
+
+## Loading a model programmatically
+
+You can use `ModelSaver.load_model()` in a script to inspect weights, reproduce the architecture, or run predictions outside the GUI:
+
+```python
+from model.model_saver import ModelSaver
+from model.neural_network import NeuralNetwork
+import numpy as np
+
+# Load the saved model data
+model_data = ModelSaver.load_model("saved_models/modelo_20251118_100537.json")
+
+# Reconstruct the network from the saved architecture
+arch = model_data["architecture"]
+nn = NeuralNetwork(
+    layers=arch["layers"],
+    activation=arch["activation"],
+    learning_rate=arch["learning_rate"]
+)
+
+# Restore the trained weights and biases
+nn.weights = model_data["weights_np"]
+nn.biases = model_data["biases_np"]
+
+# Run a prediction (Iris example — apply the same normalization first)
+sample = np.array([[5.1, 3.5, 1.4, 0.2]])
+probabilities = nn.forward(sample)
+predicted_class = np.argmax(probabilities)
+
+dataset_info = model_data["dataset_info"]
+print(f"Predicted: {dataset_info['target_names'][predicted_class]}")
+print(f"Probabilities: {probabilities[0]}")
+```
+
+To get a quick text summary of a saved file without loading all the weights:
+
+```python
+summary = ModelSaver.get_model_summary("saved_models/modelo_20251118_100537.json")
+print(summary)
+```

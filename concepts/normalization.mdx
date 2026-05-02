@@ -1,0 +1,189 @@
+---
+title: 'Data normalization methods for neural network training'
+description: 'All 10 preprocessing methods in Red Neuronal MLP — Standard, MinMax, Robust, MaxAbs, L1, L2, Ridge, Lasso, ElasticNet, and Polynomial — when to use each one.'
+---
+
+Neural networks are sensitive to the scale of their inputs. When features have very different magnitudes — for example, a chemical concentration measured in thousands alongside a ratio measured between 0 and 1 — the network will initially assign most of its learning signal to whichever feature dominates numerically. Normalization transforms your data before training so that all features contribute on an equal footing, leading to faster convergence and more stable gradients.
+
+## How normalization works in this project
+
+Normalization is handled by `DatasetLoader.apply_normalization()` in `datasets/dataset_loader.py`. Each method is applied sequentially over the **current state** of the data, so you can chain multiple normalizations. The scaler is always fit on the training set and then applied to the test set to prevent data leakage.
+
+```python
+def apply_normalization(self, normalization_type='Standard'):
+    """
+    Applies a specific normalization type to the data.
+    Normalizations are applied sequentially on the current data.
+    """
+```
+
+<Note>
+When you select multiple normalizations in the UI, they are applied in the order shown — not all at once. For example, selecting **Polynomial** then **Standard** first expands features and then standardizes the expanded set.
+</Note>
+
+## Available methods
+
+<AccordionGroup>
+  <Accordion title="Standard — z-score standardization">
+    Subtracts the mean and divides by the standard deviation so that each feature has mean = 0 and standard deviation = 1.
+
+    **Formula:**
+    ```
+    z = (x - mean) / std
+    ```
+
+    **Implementation:** `sklearn.preprocessing.StandardScaler`
+
+    **When to use:** Start here by default. Works well when features have different units or scales and the data roughly follows a normal distribution. This is the most widely used normalization for neural networks.
+  </Accordion>
+
+  <Accordion title="MinMax — range scaling to [0, 1]">
+    Scales each feature to the range `[0, 1]` based on the observed minimum and maximum.
+
+    **Formula:**
+    ```
+    x_scaled = (x - min) / (max - min)
+    ```
+
+    **Implementation:** `sklearn.preprocessing.MinMaxScaler`
+
+    **When to use:** Use when you need values within a fixed range, particularly when pairing with a sigmoid output layer. Avoid if your data contains outliers — a single extreme value will compress everything else toward zero.
+  </Accordion>
+
+  <Accordion title="Robust — outlier-resistant scaling">
+    Like Standard, but uses the **median** and **interquartile range (IQR)** instead of the mean and standard deviation, making it resistant to extreme values.
+
+    **Formula:**
+    ```
+    x_scaled = (x - median) / IQR
+    ```
+    where `IQR = Q3 − Q1`.
+
+    **Implementation:** `sklearn.preprocessing.RobustScaler`
+
+    **When to use:** Use when your data contains outliers or is collected from real-world measurements that may have errors (such as the chemical readings in the Wine dataset). The median is not pulled by extreme values the way the mean is.
+  </Accordion>
+
+  <Accordion title="MaxAbs — absolute maximum scaling">
+    Divides each feature by the maximum absolute value in that feature, scaling to the range `[-1, 1]` while preserving the sign of every entry.
+
+    **Formula:**
+    ```
+    x_scaled = x / |max(abs(x))|
+    ```
+
+    **Implementation:** `sklearn.preprocessing.MaxAbsScaler`
+
+    **When to use:** Use with sparse data (data with many zeros) because it does not shift the data and therefore preserves sparsity. Also useful when data is already centered at zero.
+  </Accordion>
+
+  <Accordion title="L1 — row normalization by Manhattan norm">
+    Normalizes each **sample** (row) so that the sum of the absolute values of its features equals 1. This is different from column-wise scalers — it operates across features within a single observation.
+
+    **Formula:**
+    ```
+    x_normalized[i] = x[i] / sum(|x|)
+    ```
+
+    **Implementation:** `sklearn.preprocessing.Normalizer(norm='l1')`
+
+    **When to use:** Use when only the relative proportions between features matter, not their absolute magnitudes. Common in text classification and frequency vector representations.
+  </Accordion>
+
+  <Accordion title="L2 — row normalization by Euclidean norm">
+    Normalizes each sample so that its Euclidean (L2) norm equals 1. Each row becomes a unit vector pointing in the same direction as the original.
+
+    **Formula:**
+    ```
+    x_normalized[i] = x[i] / sqrt(sum(x²))
+    ```
+
+    **Implementation:** `sklearn.preprocessing.Normalizer(norm='l2')`
+
+    **When to use:** Use when the direction of the feature vector matters more than its magnitude — for example, in embedding spaces or when comparing similarity between samples.
+  </Accordion>
+
+  <Accordion title="Ridge — StandardScaler (regularization label)">
+    Applies `StandardScaler` to the data. In the current implementation, Ridge is an alias for Standard normalization — both use `sklearn.preprocessing.StandardScaler`. The name signals intent to the user that L2 weight regularization would be appropriate for this dataset, but no regularization is applied to the network weights in training.
+
+    **Implementation:** `sklearn.preprocessing.StandardScaler`
+
+    **When to use:** Use when you want Standard normalization and a reminder that overfitting may be a concern. For high-dimensional datasets like Breast Cancer (30 features), combining Standard normalization with a simpler network architecture is the practical way to reduce overfitting with this project.
+  </Accordion>
+
+  <Accordion title="Lasso — StandardScaler (regularization label)">
+    Applies `StandardScaler` to the data. Like Ridge, Lasso is an alias for Standard normalization in the current implementation. No L1 sparsity penalty is applied during training.
+
+    **Implementation:** `sklearn.preprocessing.StandardScaler`
+
+    **When to use:** Use as Standard normalization. The label is a conceptual reminder that L1 regularization would be a natural next step for feature-heavy datasets.
+  </Accordion>
+
+  <Accordion title="ElasticNet — StandardScaler (regularization label)">
+    Applies `StandardScaler` to the data. ElasticNet is also an alias for Standard normalization in the current implementation — no combined L1/L2 penalty is applied to the network.
+
+    **Implementation:** `sklearn.preprocessing.StandardScaler`
+
+    **When to use:** Use as Standard normalization when you want to label your intent as ElasticNet regularization for documentation purposes.
+  </Accordion>
+
+  <Accordion title="Polynomial — degree-2 feature expansion">
+    Generates all polynomial combinations of the input features up to degree 2, creating new features that capture non-linear interactions between the original inputs.
+
+    **Example:**
+    ```
+    Original: [x1, x2]
+
+    After Polynomial (degree 2, no bias):
+    [x1, x2, x1², x1·x2, x2²]
+    ```
+
+    For Iris (4 features), this expands to 14 features. For Breast Cancer (30 features), it expands to 495.
+
+    **Implementation:** `sklearn.preprocessing.PolynomialFeatures(degree=2, include_bias=False)`
+
+    **When to use:** Use when you suspect non-linear relationships between features that a purely linear transformation cannot capture. Apply Standard after Polynomial to normalize the expanded features. Be aware of the feature explosion for large datasets.
+
+    ```python
+    if normalization_type == 'Polynomial':
+        poly = PolynomialFeatures(degree=2, include_bias=False)
+        original_features = self.X_train.shape[1]
+        self.X_train = poly.fit_transform(self.X_train)
+        self.X_test = poly.transform(self.X_test)
+    ```
+  </Accordion>
+</AccordionGroup>
+
+## Choosing a normalization
+
+<Tip>
+**Start with Standard** for almost every dataset — it is the most reliable default. From there:
+
+- Data with outliers → add **Robust** after Standard
+- Need values in `[0, 1]` → use **MinMax** (only if no outliers)
+- Overfitting → use a simpler architecture or reduce epochs
+- Non-linear feature interactions → add **Polynomial**, then **Standard**
+- Sparse or already centered data → try **MaxAbs**
+
+You can select multiple normalizations in the UI. They apply in the order shown.
+</Tip>
+
+## Code example
+
+```python
+from datasets.dataset_loader import DatasetLoader
+
+loader = DatasetLoader()
+
+# Load and split the dataset (applies Standard by default)
+info = loader.load_dataset('Wine', test_size=0.2, random_state=42)
+
+# Apply Robust normalization on top of the existing Standard-normalized data
+loader.apply_normalization('Robust')
+
+# Now retrieve the processed splits
+X_train, y_train = loader.get_train_data()
+X_test, y_test = loader.get_test_data()
+```
+
+Calling `apply_normalization()` updates `loader.X_train` and `loader.X_test` in place. Each call fits the scaler on `X_train` and applies the fitted transform to `X_test`, so the test set is never used to compute normalization parameters.

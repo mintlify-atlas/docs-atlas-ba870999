@@ -1,0 +1,120 @@
+---
+title: "Configure and train your neural network in Red Neuronal MLP"
+description: "Use the training interface to select datasets, set hyperparameters, and monitor live loss and accuracy charts that refresh every 5 epochs."
+---
+
+The training interface organizes everything you need into a single panel on the left side of the application. You select how to preprocess your data, pick a dataset, define the network architecture, then start training — all without writing any code. Charts and logs in the right panel update in real time so you can watch the model learn.
+
+## Interface layout
+
+The left panel has four sections that you work through from top to bottom:
+
+1. **Normalization selection** — checkboxes for the 10 available preprocessing methods; Standard is pre-selected by default
+2. **Dataset loading** — a dropdown to pick Iris, Wine, or Breast Cancer, plus a **Cargar Dataset** button
+3. **Network configuration** — fields for hidden layers, activation function, learning rate, epochs, and batch size
+4. **Training controls** — the **Iniciar Entrenamiento** button, a progress bar, and a status line showing the current epoch and accuracy
+
+## Training workflow
+
+<Steps>
+  <Step title="Select normalizations">
+    In the first section, check the normalization methods you want to apply. **Standard** is already selected and works well for most cases. You can select multiple normalizations — they are applied sequentially in the order they appear in the list.
+  </Step>
+  <Step title="Load the dataset">
+    Choose a dataset from the dropdown — **Iris**, **Wine**, or **Breast Cancer** — then click **Cargar Dataset**. The log will confirm the dataset name, sample count, feature count, and which normalizations were applied.
+  </Step>
+  <Step title="Configure hidden layers">
+    In the **Capas ocultas** field, enter a comma-separated list of neuron counts, one number per layer. For example, `10,10` creates two hidden layers of 10 neurons each, and `20,20,20` creates three layers of 20 neurons each. The input and output dimensions are set automatically from the dataset.
+  </Step>
+  <Step title="Choose an activation function">
+    Select one of the three options from the **Activacion** dropdown:
+    - `relu` — recommended for most cases; fast and avoids vanishing gradients
+    - `sigmoid` — useful for binary classification (Breast Cancer)
+    - `tanh` — a good alternative when relu does not converge
+
+    The output layer always uses softmax regardless of this setting.
+  </Step>
+  <Step title="Set the learning rate">
+    Enter a value in the **Learning Rate** field. The default is `0.01`, which works well across all three included datasets. If loss oscillates without converging, reduce to `0.001`. If training is extremely slow, try `0.05`.
+  </Step>
+  <Step title="Set the number of epochs">
+    Enter the number of training passes in the **Epocas** field. The application enforces a maximum of 1000 epochs. Start with `100` for Iris and increase to `200`–`300` for Wine and Breast Cancer.
+  </Step>
+  <Step title="Set the batch size">
+    Enter a value in the **Batch Size** field. The default is `32`, which balances update frequency and training stability. Use `16` for small datasets like Iris or `64` for larger ones like Breast Cancer.
+  </Step>
+  <Step title="Start training">
+    Click **Iniciar Entrenamiento**. The progress bar fills as epochs complete, the status line updates with the current epoch and accuracy, and the charts refresh every 5 epochs.
+  </Step>
+</Steps>
+
+## Training progress
+
+Once training starts, the right panel gives you three live views:
+
+- **Progress bar** — shows percentage completion from 0 to 100%
+- **Status line** — displays the current epoch and the most recent train accuracy
+- **Charts (Graficas tab)** — loss and accuracy curves for both train and test sets, redrawn every 5 epochs
+
+The log tab records a timestamped entry for every epoch that would be printed to the console, including normalization details and dataset statistics loaded at the start.
+
+<Note>
+  Training runs in a background thread so the UI stays responsive. You can switch between result tabs and read the log while the model is still training.
+</Note>
+
+## Worked examples
+
+<Tabs>
+  <Tab title="Iris quick classification">
+    A fast baseline that reaches high accuracy in just 50 epochs.
+
+    | Parameter | Value |
+    |---|---|
+    | Normalization | Standard |
+    | Dataset | Iris |
+    | Hidden layers | `10,10` |
+    | Activation | `relu` |
+    | Learning rate | `0.01` |
+    | Epochs | `50` |
+    | Batch size | `32` |
+
+    **Expected result:** ~96% test accuracy
+  </Tab>
+  <Tab title="Wine deep network">
+    A deeper network with two normalization steps for the 13-feature Wine dataset.
+
+    | Parameter | Value |
+    |---|---|
+    | Normalizations | Standard, MinMax |
+    | Dataset | Wine |
+    | Hidden layers | `20,20,20` |
+    | Activation | `tanh` |
+    | Learning rate | `0.001` |
+    | Epochs | `200` |
+    | Batch size | `16` |
+
+    **Expected result:** ~98% test accuracy
+  </Tab>
+  <Tab title="Breast Cancer binary">
+    A three-layer network using Robust normalization to handle outliers in the 30-feature medical dataset.
+
+    | Parameter | Value |
+    |---|---|
+    | Normalization | Robust |
+    | Dataset | Breast Cancer |
+    | Hidden layers | `30,20,10` |
+    | Activation | `sigmoid` |
+    | Learning rate | `0.01` |
+    | Epochs | `150` |
+    | Batch size | `32` |
+
+    **Expected result:** ~97% test accuracy
+  </Tab>
+</Tabs>
+
+## Next steps
+
+After training completes, explore the results tabs to understand what the model learned:
+
+- [Understand training visualizations](/guides/visualization) — read loss and accuracy charts, the decision boundary, and the metrics tab
+- [Make real-time predictions](/guides/predictions) — enter feature values and get class predictions with probability breakdowns
